@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user (Admin or Cashier) of the Proof POS system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user."
+        },
+        "username": {
+          "type": "string",
+          "description": "Username for login."
+        },
+        "role": {
+          "type": "string",
+          "description": "Role of the user (e.g., Admin, Cashier)."
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "role"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user information, including role (Admin/Cashier).  Used for authentication and authorization. Includes the 'role' field for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/products/{productId}",
+        "definition": {
+          "entityName": "Product",
+          "schema": {
+            "$ref": "#/backend/entities/Product"
+          },
+          "description": "Stores product inventory details (name, price, quantity). Accessible to Admins for management.",
+          "params": [
+            {
+              "name": "productId",
+              "description": "The unique identifier of the product."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/sales/{saleId}",
+        "definition": {
+          "entityName": "Sale",
+          "schema": {
+            "$ref": "#/backend/entities/Sale"
+          },
+          "description": "Stores sales transaction data, including items sold, discounts, taxes, and total amount. Accessible to Admins and Cashiers.",
+          "params": [
+            {
+              "name": "saleId",
+              "description": "The unique identifier of the sale transaction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/reports/{reportId}",
+        "definition": {
+          "entityName": "Report",
+          "schema": {
+            "$ref": "#/backend/entities/Report"
+          },
+          "description": "Stores daily sales reports, including totals, itemized sales, and tax collected. Accessible to Admins.",
+          "params": [
+            {
+              "name": "reportId",
+              "description": "The unique identifier of the sales report."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore data structure is designed to support the Proof POS application, focusing on secure role-based access control (Admin, Cashier), efficient inventory management, and sales processing.  Authorization Independence is achieved by storing user roles directly in the `users` document, thus avoiding `get()` calls in security rules and enabling atomic operations.  The structure uses structural segregation, placing all user data in a dedicated collection. The DBAC principle is followed, using the existence of a user document and its 'role' field to determine authorization, avoiding custom claims.  The design explicitly supports the application's core features: Inventory Management, Sales Processing, Age Verification, Discount Application, Tax Calculation, and Daily Sales Reports. Intelligent Stock Alerts can be implemented by querying the `products` collection and triggering alerts based on quantity variances, without requiring changes to the core data structure. Path-based ownership is used for user-specific data. This architecture facilitates simple, robust, and easily debuggable security rules."
+  }
+}

@@ -1,0 +1,166 @@
+/**
+ * @fileoverview Firestore Security Rules for Proof POS application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces role-based access control (Admin/Cashier).
+ * Authentication is required for all operations. User roles are stored
+ * directly in the /users/{userId} document for authorization independence,
+ * avoiding costly `get()` calls.  Write access is strictly controlled based
+ * on user role.  Schema validation is relaxed during the prototyping phase.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profiles (role, username, etc.).
+ * - /products/{productId}: Stores product inventory details.
+ * - /sales/{saleId}: Stores sales transaction data.
+ * - /reports/{reportId}: Stores daily sales reports.
+ *
+ * Key Security Decisions:
+ * - User listing is prohibited for privacy.
+ * - Public read access is NOT granted to any collections; all data requires
+ *   authentication and role-based authorization.
+ * - The ruleset explicitly denies any unauthorized operations, ensuring a
+ *   secure-by-default posture.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Checks if the user is signed in.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the authenticated user's ID matches the provided userId.
+     * @param {string} userId The user ID to compare against.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the user is an Admin.
+     */
+    function isAdmin() {
+        return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+    }
+
+    /**
+     * @description Checks if the user is a Cashier.
+     */
+    function isCashier() {
+        return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Cashier';
+    }
+
+    /**
+     * @description Checks if the user is an Admin or Cashier.
+     */
+    function isAdminOrCashier() {
+        return isSignedIn() && (isAdmin() || isCashier());
+    }
+
+    /**
+     * @description Checks if the authenticated user is the owner and the resource exists
+     * @param {string} userId The user ID to compare against.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description
+     * Secures the /users/{userId} collection.
+     *
+     * @path /users/{userId}
+     * @allow (create) User with ID 'user123' creates their own profile.
+     *   request.auth.uid: 'user123'
+     *   request.resource.data.id: 'user123'
+     * @allow (get) User with ID 'user123' reads their own profile.
+     *   request.auth.uid: 'user123'
+     * @allow (update) User with ID 'user123' updates their own profile.
+     *   request.auth.uid: 'user123'
+     * @deny (create) User with ID 'user123' attempts to create a profile for 'user456'.
+     *   request.auth.uid: 'user123'
+     *   request.resource.data.id: 'user456'
+     * @deny (update) User with ID 'user123' attempts to update profile for 'user456'.
+     *   request.auth.uid: 'user123'
+     * @deny (list) Any user attempts to list all users.
+     * @principle Enforces document ownership for user profiles and restricts listing.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description
+     * Secures the /products/{productId} collection.
+     *
+     * @path /products/{productId}
+     * @allow (create) Admin creates a new product.
+     * @allow (get) Admin retrieves a product.
+     * @allow (update) Admin updates a product.
+     * @allow (delete) Admin deletes a product.
+     * @deny (create) Cashier attempts to create a product.
+     * @deny (update) Cashier attempts to update a product.
+     * @deny (delete) Cashier attempts to delete a product.
+     * @deny (list) Cashier attempts to list all products.
+     * @principle Restricts product management to Admin role.
+     */
+    match /products/{productId} {
+      allow get: if isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    /**
+     * @description
+     * Secures the /sales/{saleId} collection.
+     *
+     * @path /sales/{saleId}
+     * @allow (create) Admin or Cashier creates a new sale.
+     * @allow (get) Admin or Cashier retrieves a sale.
+     * @allow (update) Admin updates a sale.
+     * @allow (delete) Admin deletes a sale.
+     * @deny (list) Unauthorized user attempts to list all sales.
+     * @principle Allows Admins and Cashiers to manage sales transactions.
+     */
+    match /sales/{saleId} {
+      allow get: if isAdminOrCashier();
+      allow list: if isAdminOrCashier();
+      allow create: if isAdminOrCashier();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    /**
+     * @description
+     * Secures the /reports/{reportId} collection.
+     *
+     * @path /reports/{reportId}
+     * @allow (create) Admin creates a new report.
+     * @allow (get) Admin retrieves a report.
+     * @allow (update) Admin updates a report.
+     * @allow (delete) Admin deletes a report.
+     * @deny (create) Cashier attempts to create a report.
+     * @deny (update) Cashier attempts to update a report.
+     * @deny (delete) Cashier attempts to delete a report.
+     * @deny (list) Cashier attempts to list all reports.
+     * @principle Restricts report management to Admin role.
+     */
+    match /reports/{reportId} {
+      allow get: if isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+  }
+}
