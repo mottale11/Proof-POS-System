@@ -67,6 +67,8 @@ type CompletedSale = {
     total: number;
     date: string;
     paymentMethod: string;
+    amountReceived?: number;
+    changeDue?: number;
 }
 
 const TAX_RATE = 0.08; // 8%
@@ -178,6 +180,12 @@ export default function SalesPage() {
         date: new Date().toLocaleString(),
         paymentMethod,
     };
+    
+    if (paymentMethod === 'Cash') {
+        saleData.amountReceived = parseFloat(amountReceived);
+        saleData.changeDue = changeDue;
+    }
+
     setCompletedSale(saleData);
     setIsPaymentDialogOpen(false);
     setIsReceiptOpen(true);
@@ -535,5 +543,3 @@ const ReceiptDialog = React.forwardRef<HTMLDivElement, {
     )
 });
 ReceiptDialog.displayName = "ReceiptDialog";
-
-    

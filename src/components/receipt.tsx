@@ -22,11 +22,12 @@ type CompletedSale = {
     cart: CartItem[];
     subtotal: number;
     discountAmount: number;
-
     taxedAmount: number;
     total: number;
     date: string;
     paymentMethod: string;
+    amountReceived?: number;
+    changeDue?: number;
 }
 
 export class Receipt extends React.PureComponent<{ sale: CompletedSale }> {
@@ -78,9 +79,28 @@ export class Receipt extends React.PureComponent<{ sale: CompletedSale }> {
           <span>${sale.total.toFixed(2)}</span>
         </div>
         <Separator className="my-4" />
-        <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Payment Method</span>
-            <span>{sale.paymentMethod}</span>
+        <div className="space-y-2">
+            <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Payment Method</span>
+                <span>{sale.paymentMethod}</span>
+            </div>
+            {sale.paymentMethod === 'Cash' ? (
+                <>
+                    <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Amount Tendered</span>
+                        <span>${sale.amountReceived?.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Change</span>
+                        <span>${sale.changeDue?.toFixed(2)}</span>
+                    </div>
+                </>
+            ) : (
+                <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Amount Paid</span>
+                    <span>${sale.total.toFixed(2)}</span>
+                </div>
+            )}
         </div>
         <div className="text-center mt-6 text-xs text-muted-foreground">
           <p>Thank you for your purchase!</p>
@@ -89,5 +109,3 @@ export class Receipt extends React.PureComponent<{ sale: CompletedSale }> {
     );
   }
 }
-
-    
