@@ -28,10 +28,18 @@ import { useAuth, useFirestore } from '@/firebase';
 import { FirebaseError } from 'firebase/app';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
+  role: z.enum(['Admin', 'Cashier']),
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
@@ -48,6 +56,7 @@ export default function LoginPage() {
     defaultValues: {
       email: 'mwaimoses200@gmail.com',
       password: '$Mottale11',
+      role: 'Admin',
     },
   });
 
@@ -59,18 +68,18 @@ export default function LoginPage() {
         router.push('/');
     } catch (error) {
       if (error instanceof FirebaseError && (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential')) {
-        // If user doesn't exist, create them as an Admin
+        // If user doesn't exist, create them with the selected role
         try {
           const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
           const user = userCredential.user;
           // IMPORTANT: Create a document in Firestore to store the user's role
           await setDoc(doc(firestore, "users", user.uid), {
             email: user.email,
-            role: "Admin",
+            role: values.role,
           });
           toast({
-            title: "Admin Account Created",
-            description: "Your admin account has been created successfully.",
+            title: `${values.role} Account Created`,
+            description: `Your ${values.role.toLowerCase()} account has been created successfully.`,
           });
           router.push('/');
         } catch (creationError: any) {
@@ -144,6 +153,27 @@ export default function LoginPage() {
                   </FormItem>
                 )}
               />
+              <FormField
+                  control={form.control}
+                  name="role"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Role</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a role" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="Admin">Admin</SelectItem>
+                          <SelectItem value="Cashier">Cashier</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
