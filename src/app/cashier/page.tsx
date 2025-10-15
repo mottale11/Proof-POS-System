@@ -52,6 +52,7 @@ import { Receipt } from "@/components/receipt";
 import { useReactToPrint } from "react-to-print";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 
 type CartItem = {
@@ -528,10 +529,12 @@ const ReceiptDialog = React.forwardRef<HTMLDivElement, {
                         Transaction completed successfully.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="p-4">
-                    <Receipt sale={sale} ref={ref} />
-                </div>
-                <DialogFooter>
+                <ScrollArea className="h-96 w-full">
+                  <div className="p-4 pr-6">
+                      <Receipt sale={sale} ref={ref} />
+                  </div>
+                </ScrollArea>
+                <DialogFooter className="pt-4 border-t">
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
                     <Button onClick={onPrint}>
                         <Printer className="mr-2 h-4 w-4" />
