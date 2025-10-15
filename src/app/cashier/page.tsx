@@ -75,7 +75,7 @@ export default function SalesPage() {
 
   const [completedSale, setCompletedSale] = useState<CompletedSale | null>(null);
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
-  const receiptRef = useRef(null);
+  const receiptRef = useRef<HTMLDivElement>(null);
 
   const handlePrint = useReactToPrint({
     content: () => receiptRef.current,
@@ -349,7 +349,7 @@ export default function SalesPage() {
         onOpenChange={setIsReceiptOpen}
         sale={completedSale}
         onPrint={handlePrint}
-        receiptRef={receiptRef}
+        ref={receiptRef}
       />
     </>
   );
@@ -402,19 +402,12 @@ function AgeVerificationDialog({
   );
 }
 
-function ReceiptDialog({
-    isOpen,
-    onOpenChange,
-    sale,
-    onPrint,
-    receiptRef
-}: {
+const ReceiptDialog = React.forwardRef<HTMLDivElement, {
     isOpen: boolean;
     onOpenChange: (open: boolean) => void;
     sale: CompletedSale | null;
     onPrint: () => void;
-    receiptRef: React.RefObject<HTMLDivElement>;
-}) {
+}>(({ isOpen, onOpenChange, sale, onPrint }, ref) => {
     if (!sale) return null;
 
     return (
@@ -426,8 +419,8 @@ function ReceiptDialog({
                         Transaction completed successfully.
                     </DialogDescription>
                 </DialogHeader>
-                <div ref={receiptRef} className="p-4">
-                    <Receipt sale={sale} />
+                <div className="p-4">
+                    <Receipt sale={sale} ref={ref} />
                 </div>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
@@ -439,6 +432,5 @@ function ReceiptDialog({
             </DialogContent>
         </Dialog>
     )
-}
-
-    
+});
+ReceiptDialog.displayName = "ReceiptDialog";
