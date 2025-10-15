@@ -12,6 +12,8 @@ import {
   AlertTriangle,
   UserCheck,
   Printer,
+  Wallet,
+  Landmark
 } from "lucide-react";
 import { products as allProducts, type Product } from "@/lib/data";
 import { Button } from "@/components/ui/button";
@@ -48,6 +50,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Receipt } from "@/components/receipt";
 import { useReactToPrint } from "react-to-print";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Label } from "@/components/ui/label";
 
 
 type CartItem = {
@@ -62,6 +66,7 @@ type CompletedSale = {
     taxedAmount: number;
     total: number;
     date: string;
+    paymentMethod: string;
 }
 
 const TAX_RATE = 0.08; // 8%
@@ -76,6 +81,9 @@ export default function SalesPage() {
   const [completedSale, setCompletedSale] = useState<CompletedSale | null>(null);
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
   const receiptRef = useRef<HTMLDivElement>(null);
+
+  const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
+  const [amountReceived, setAmountReceived] = useState<string>("");
 
   const handlePrint = useReactToPrint({
     content: () => receiptRef.current,
@@ -137,13 +145,21 @@ export default function SalesPage() {
     return subtotal - discountAmount + taxedAmount;
   }, [subtotal, discountAmount, taxedAmount]);
 
+  const changeDue = useMemo(() => {
+    const received = parseFloat(amountReceived);
+    if (!isNaN(received) && received > total) {
+      return received - total;
+    }
+    return 0;
+  }, [amountReceived, total]);
+
   const filteredProducts = useMemo(() => {
     return allProducts.filter((product) =>
       product.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [searchTerm]);
 
-  const handleCompleteSale = () => {
+  const handleCompleteSale = (paymentMethod: string) => {
     if (cart.length === 0) {
       toast({
         variant: "destructive",
@@ -160,19 +176,22 @@ export default function SalesPage() {
         taxedAmount,
         total,
         date: new Date().toLocaleString(),
+        paymentMethod,
     };
     setCompletedSale(saleData);
+    setIsPaymentDialogOpen(false);
     setIsReceiptOpen(true);
     
     toast({
       title: "Sale Complete!",
-      description: `Total: $${total.toFixed(2)}.`,
+      description: `Total: $${total.toFixed(2)}. Paid with ${paymentMethod}.`,
     });
 
     // Reset for next sale
     setCart([]);
     setDiscount(0);
     setIsAgeVerified(false);
+    setAmountReceived("");
   };
 
   return (
@@ -334,16 +353,26 @@ export default function SalesPage() {
               <Button
                 size="lg"
                 className="w-full"
-                onClick={handleCompleteSale}
+                onClick={() => setIsPaymentDialogOpen(true)}
                 disabled={!isAgeVerified || cart.length === 0}
               >
-                <CreditCard className="mr-2 h-5 w-5" />
-                Complete Sale
+                Proceed to Payment
               </Button>
             </CardFooter>
           </Card>
         </div>
       </div>
+
+      <PaymentDialog 
+        isOpen={isPaymentDialogOpen}
+        onOpenChange={setIsPaymentDialogOpen}
+        total={total}
+        changeDue={changeDue}
+        amountReceived={amountReceived}
+        setAmountReceived={setAmountReceived}
+        onCompleteSale={handleCompleteSale}
+      />
+
       <ReceiptDialog
         isOpen={isReceiptOpen}
         onOpenChange={setIsReceiptOpen}
@@ -402,6 +431,78 @@ function AgeVerificationDialog({
   );
 }
 
+function PaymentDialog({
+    isOpen,
+    onOpenChange,
+    total,
+    changeDue,
+    amountReceived,
+    setAmountReceived,
+    onCompleteSale,
+} : {
+    isOpen: boolean;
+    onOpenChange: (open: boolean) => void;
+    total: number;
+    changeDue: number;
+    amountReceived: string;
+    setAmountReceived: (value: string) => void;
+    onCompleteSale: (paymentMethod: string) => void;
+}) {
+    const isCashPaymentValid = useMemo(() => {
+        const received = parseFloat(amountReceived);
+        return !isNaN(received) && received >= total;
+    }, [amountReceived, total]);
+
+    return (
+        <Dialog open={isOpen} onOpenChange={onOpenChange}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Payment</DialogTitle>
+                    <DialogDescription>
+                        Select a payment method to complete the sale. Total: ${total.toFixed(2)}
+                    </DialogDescription>
+                </DialogHeader>
+                <Tabs defaultValue="card" className="w-full">
+                    <TabsList className="grid w-full grid-cols-3">
+                        <TabsTrigger value="card"><CreditCard className="mr-2"/>Card</TabsTrigger>
+                        <TabsTrigger value="cash"><Wallet className="mr-2"/>Cash</TabsTrigger>
+                        <TabsTrigger value="mpesa"><Landmark className="mr-2"/>Mpesa</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="card" className="py-4">
+                         <Button size="lg" className="w-full" onClick={() => onCompleteSale('Card')}>
+                            Complete Sale
+                        </Button>
+                    </TabsContent>
+                    <TabsContent value="cash" className="py-4 space-y-4">
+                        <div className="space-y-2">
+                           <Label htmlFor="amount-received">Amount Received</Label>
+                           <Input
+                             id="amount-received"
+                             type="number"
+                             value={amountReceived}
+                             onChange={(e) => setAmountReceived(e.target.value)}
+                             placeholder="e.g., 20.00"
+                           />
+                        </div>
+                        {amountReceived && <div className="text-sm">
+                            <p>Total: <span className="font-medium">${total.toFixed(2)}</span></p>
+                            <p>Change Due: <span className="font-medium text-primary">${changeDue.toFixed(2)}</span></p>
+                        </div>}
+                        <Button size="lg" className="w-full" onClick={() => onCompleteSale('Cash')} disabled={!isCashPaymentValid}>
+                            Complete Sale
+                        </Button>
+                    </TabsContent>
+                    <TabsContent value="mpesa" className="py-4">
+                         <Button size="lg" className="w-full" onClick={() => onCompleteSale('Mpesa')}>
+                            Complete Sale
+                        </Button>
+                    </TabsContent>
+                </Tabs>
+            </DialogContent>
+        </Dialog>
+    )
+}
+
 const ReceiptDialog = React.forwardRef<HTMLDivElement, {
     isOpen: boolean;
     onOpenChange: (open: boolean) => void;
@@ -434,3 +535,5 @@ const ReceiptDialog = React.forwardRef<HTMLDivElement, {
     )
 });
 ReceiptDialog.displayName = "ReceiptDialog";
+
+    

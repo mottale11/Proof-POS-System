@@ -22,9 +22,11 @@ type CompletedSale = {
     cart: CartItem[];
     subtotal: number;
     discountAmount: number;
+
     taxedAmount: number;
     total: number;
     date: string;
+    paymentMethod: string;
 }
 
 export class Receipt extends React.PureComponent<{ sale: CompletedSale }> {
@@ -75,6 +77,11 @@ export class Receipt extends React.PureComponent<{ sale: CompletedSale }> {
           <span>TOTAL</span>
           <span>${sale.total.toFixed(2)}</span>
         </div>
+        <Separator className="my-4" />
+        <div className="flex justify-between text-sm">
+            <span className="text-muted-foreground">Payment Method</span>
+            <span>{sale.paymentMethod}</span>
+        </div>
         <div className="text-center mt-6 text-xs text-muted-foreground">
           <p>Thank you for your purchase!</p>
         </div>
@@ -82,3 +89,5 @@ export class Receipt extends React.PureComponent<{ sale: CompletedSale }> {
     );
   }
 }
+
+    
