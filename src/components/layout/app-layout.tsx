@@ -11,6 +11,7 @@ import {
   Loader2,
   Shield,
   User,
+  Settings,
 } from "lucide-react";
 
 import {
@@ -26,7 +27,7 @@ import {
   SidebarInset,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
-import { useAuth, useUser } from "@/firebase";
+import { useAuth, useUser, useMemoFirebase } from "@/firebase";
 import { useEffect, useState } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
@@ -80,22 +81,27 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                   router.replace('/login'); 
                 }
               }
+            } else {
+                 // If the doc doesn't exist yet (e.g., first login), we're not technically "loading" the role anymore.
+                 // The app will remain on the current page (likely the loading page), and this effect will re-run
+                 // once the login page's `setDoc` completes and triggers a state change.
+                setIsRoleLoading(false);
             }
-            // Even if the doc doesn't exist, we're done loading for now.
-            // The user creation process on the login page will add it.
-             setIsRoleLoading(false);
           }
         } catch (error) {
           console.error("Error fetching user role:", error);
           if (isMounted) {
-            setIsRoleLoading(false);
             router.replace('/login');
           }
+        } finally {
+             if (isMounted) {
+                setIsRoleLoading(false);
+             }
         }
       };
       
       fetchRole();
-    } else {
+    } else if(user && userRole) {
         // We have a user and a role, so we're not loading the role.
         setIsRoleLoading(false);
     }
@@ -105,6 +111,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     }
 
   }, [user, isUserLoading, pathname, router, firestore, userRole]);
+
 
   const handleLogout = async () => {
     await auth.signOut();
@@ -116,11 +123,17 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     const segments = pathname.split('/').filter(Boolean);
     if (segments.length === 0) return 'Home';
     const lastSegment = segments[segments.length - 1];
+    // A simple way to avoid showing UUIDs or IDs in the title
+    if (lastSegment.length > 20 && /[a-z]/.test(lastSegment) && /[0-9]/.test(lastSegment)) {
+        const parentSegment = segments[segments.length - 2];
+        return parentSegment.charAt(0).toUpperCase() + parentSegment.slice(1);
+    }
     return lastSegment.charAt(0).toUpperCase() + lastSegment.slice(1);
   }
 
   const menuItems = userRole === "Admin" ? [
     { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/settings", label: "Settings", icon: Settings },
   ] : [
     { href: "/cashier", label: "Sales", icon: ShoppingCart },
   ];

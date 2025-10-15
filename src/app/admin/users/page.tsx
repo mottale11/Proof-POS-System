@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useCollection, useFirestore } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
@@ -56,8 +56,8 @@ type UserFormValues = z.infer<typeof userSchema>;
 
 export default function UserManagement() {
   const firestore = useFirestore();
-  const usersCollection = collection(firestore, 'users');
-  const { data: users, isLoading } = useCollection<{email: string; role: string}>(usersCollection);
+  const usersColRef = useMemoFirebase(() => collection(firestore, 'users'), [firestore]);
+  const { data: users, isLoading } = useCollection<{email: string; role: string}>(usersColRef);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
@@ -75,6 +75,7 @@ export default function UserManagement() {
   const onSubmit = async (values: UserFormValues) => {
     setIsSubmitting(true);
     try {
+      // NOTE: This requires a Cloud Function named 'createUser' to be deployed.
       const createUser = httpsCallable(functions, 'createUser');
       await createUser(values);
       toast({
@@ -88,7 +89,7 @@ export default function UserManagement() {
       toast({
         variant: 'destructive',
         title: 'Error Creating User',
-        description: error.message || 'An unexpected error occurred.',
+        description: error.message || 'An unexpected error occurred. Make sure the "createUser" Cloud Function is deployed.',
       });
     } finally {
       setIsSubmitting(false);
@@ -99,6 +100,7 @@ export default function UserManagement() {
     if (!confirm(`Are you sure you want to delete user ${email}?`)) return;
     
     try {
+        // NOTE: This requires a Cloud Function named 'deleteUser' to be deployed.
         const deleteUser = httpsCallable(functions, 'deleteUser');
         await deleteUser({ uid: userId });
         toast({
@@ -110,7 +112,7 @@ export default function UserManagement() {
         toast({
             variant: "destructive",
             title: "Error Deleting User",
-            description: error.message || "Could not delete user.",
+            description: error.message || 'Could not delete user. Make sure the "deleteUser" Cloud Function is deployed.',
         });
     }
   };
