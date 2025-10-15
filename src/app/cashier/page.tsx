@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import Image from "next/image";
 import {
   PlusCircle,
@@ -10,6 +11,7 @@ import {
   Percent,
   AlertTriangle,
   UserCheck,
+  Printer,
 } from "lucide-react";
 import { products as allProducts, type Product } from "@/lib/data";
 import { Button } from "@/components/ui/button";
@@ -33,13 +35,34 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
+
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import { Receipt } from "@/components/receipt";
+import { useReactToPrint } from "react-to-print";
+
 
 type CartItem = {
   product: Product;
   quantity: number;
 };
+
+type CompletedSale = {
+    cart: CartItem[];
+    subtotal: number;
+    discountAmount: number;
+    taxedAmount: number;
+    total: number;
+    date: string;
+}
 
 const TAX_RATE = 0.08; // 8%
 
@@ -49,6 +72,15 @@ export default function SalesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const { toast } = useToast();
   const [isAgeVerified, setIsAgeVerified] = useState(false);
+
+  const [completedSale, setCompletedSale] = useState<CompletedSale | null>(null);
+  const [isReceiptOpen, setIsReceiptOpen] = useState(false);
+  const receiptRef = useRef(null);
+
+  const handlePrint = useReactToPrint({
+    content: () => receiptRef.current,
+  });
+
 
   const addToCart = (product: Product) => {
     setCart((prevCart) => {
@@ -120,179 +152,227 @@ export default function SalesPage() {
       });
       return;
     }
+
+    const saleData: CompletedSale = {
+        cart,
+        subtotal,
+        discountAmount,
+        taxedAmount,
+        total,
+        date: new Date().toLocaleString(),
+    };
+    setCompletedSale(saleData);
+    setIsReceiptOpen(true);
+    
     toast({
       title: "Sale Complete!",
       description: `Total: $${total.toFixed(2)}.`,
     });
+
+    // Reset for next sale
     setCart([]);
     setDiscount(0);
     setIsAgeVerified(false);
   };
 
   return (
-    <div className="grid md:grid-cols-3 gap-6 h-[calc(100vh-theme(spacing.14)-theme(spacing.12))]">
-      <div className="md:col-span-2">
-        <Card className="h-full flex flex-col">
-          <CardHeader>
-            <Input
-              placeholder="Search products..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="max-w-sm"
-            />
-          </CardHeader>
-          <CardContent className="flex-1 overflow-auto p-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-              {filteredProducts.map((product) => (
-                <Card
-                  key={product.id}
-                  className="overflow-hidden cursor-pointer hover:border-primary transition-colors group"
-                  onClick={() => addToCart(product)}
-                >
-                  <div className="relative aspect-square w-full">
-                    <Image
-                      src={product.imageUrl}
-                      alt={product.name}
-                      fill
-                      className="object-cover group-hover:scale-105 transition-transform"
-                      data-ai-hint={product.imageHint}
-                    />
-                  </div>
-                  <div className="p-3">
-                    <h3 className="font-semibold text-sm truncate">
-                      {product.name}
-                    </h3>
-                    <p className="text-muted-foreground text-xs">
-                      ${product.price.toFixed(2)}
-                    </p>
-                  </div>
-                </Card>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="md:col-span-1">
-        <Card className="h-full flex flex-col">
-          <CardHeader>
-            <div className="flex justify-between items-center">
-              <CardTitle>Current Sale</CardTitle>
-              <AgeVerificationDialog onVerify={() => setIsAgeVerified(true)} isVerified={isAgeVerified} />
-            </div>
-          </CardHeader>
-          <CardContent className="flex-1 overflow-auto p-4 space-y-4">
-            {cart.length === 0 ? (
-              <p className="text-muted-foreground text-center pt-10">
-                Cart is empty
-              </p>
-            ) : (
-              cart.map((item) => (
-                <div key={item.product.id} className="flex items-center gap-4">
-                  <Image
-                    src={item.product.imageUrl}
-                    alt={item.product.name}
-                    width={48}
-                    height={48}
-                    className="rounded-md object-cover"
-                    data-ai-hint={item.product.imageHint}
-                  />
-                  <div className="flex-1">
-                    <p className="font-medium text-sm">{item.product.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      ${item.product.price.toFixed(2)}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      onClick={() =>
-                        updateQuantity(item.product.id, item.quantity - 1)
-                      }
-                    >
-                      <MinusCircle className="h-4 w-4" />
-                    </Button>
-                    <span>{item.quantity}</span>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      onClick={() =>
-                        updateQuantity(item.product.id, item.quantity + 1)
-                      }
-                    >
-                      <PlusCircle className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 text-destructive hover:text-destructive"
-                    onClick={() => removeFromCart(item.product.id)}
+    <>
+      <div className="grid md:grid-cols-3 gap-6 h-[calc(100vh-theme(spacing.14)-theme(spacing.12))]">
+        <div className="md:col-span-2">
+          <Card className="h-full flex flex-col">
+            <CardHeader>
+              <Input
+                placeholder="Search products..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="max-w-sm"
+              />
+            </CardHeader>
+            <CardContent className="flex-1 overflow-auto p-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                {filteredProducts.map((product) => (
+                  <Card
+                    key={product.id}
+                    className="overflow-hidden cursor-pointer hover:border-primary transition-colors group"
+                    onClick={() => addToCart(product)}
                   >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              ))
-            )}
-          </CardContent>
-          <CardFooter className="flex flex-col gap-4 !p-4 border-t">
-            <div className="w-full space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span>Subtotal</span>
-                <span>${subtotal.toFixed(2)}</span>
+                    <div className="relative aspect-square w-full">
+                      <Image
+                        src={product.imageUrl}
+                        alt={product.name}
+                        fill
+                        className="object-cover group-hover:scale-105 transition-transform"
+                        data-ai-hint={product.imageHint}
+                      />
+                    </div>
+                    <div className="p-3">
+                      <h3 className="font-semibold text-sm truncate">
+                        {product.name}
+                      </h3>
+                      <p className="text-muted-foreground text-xs">
+                        ${product.price.toFixed(2)}
+                      </p>
+                    </div>
+                  </Card>
+                ))}
               </div>
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-2">
-                  Discount <Percent className="h-4 w-4" />
-                </span>
-                <Input
-                  type="number"
-                  value={discount}
-                  onChange={(e) => setDiscount(Math.max(0, Math.min(100, Number(e.target.value))))}
-                  className="h-8 w-20 text-right"
-                  placeholder="0"
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="md:col-span-1">
+          <Card className="h-full flex flex-col">
+            <CardHeader>
+              <div className="flex justify-between items-center">
+                <CardTitle>Current Sale</CardTitle>
+                <AgeVerificationDialog
+                  onVerify={() => setIsAgeVerified(true)}
+                  isVerified={isAgeVerified}
                 />
               </div>
-              {discount > 0 && (
-                <div className="flex justify-between text-muted-foreground">
-                  <span>Discount Amount</span>
-                  <span>-${discountAmount.toFixed(2)}</span>
-                </div>
+            </CardHeader>
+            <CardContent className="flex-1 overflow-auto p-4 space-y-4">
+              {cart.length === 0 ? (
+                <p className="text-muted-foreground text-center pt-10">
+                  Cart is empty
+                </p>
+              ) : (
+                cart.map((item) => (
+                  <div
+                    key={item.product.id}
+                    className="flex items-center gap-4"
+                  >
+                    <Image
+                      src={item.product.imageUrl}
+                      alt={item.product.name}
+                      width={48}
+                      height={48}
+                      className="rounded-md object-cover"
+                      data-ai-hint={item.product.imageHint}
+                    />
+                    <div className="flex-1">
+                      <p className="font-medium text-sm">
+                        {item.product.name}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        ${item.product.price.toFixed(2)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        onClick={() =>
+                          updateQuantity(item.product.id, item.quantity - 1)
+                        }
+                      >
+                        <MinusCircle className="h-4 w-4" />
+                      </Button>
+                      <span>{item.quantity}</span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        onClick={() =>
+                          updateQuantity(item.product.id, item.quantity + 1)
+                        }
+                      >
+                        <PlusCircle className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-destructive hover:text-destructive"
+                      onClick={() => removeFromCart(item.product.id)}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))
               )}
-              <div className="flex justify-between">
-                <span>Tax ({(TAX_RATE * 100).toFixed(0)}%)</span>
-                <span>+${taxedAmount.toFixed(2)}</span>
+            </CardContent>
+            <CardFooter className="flex flex-col gap-4 !p-4 border-t">
+              <div className="w-full space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span>Subtotal</span>
+                  <span>${subtotal.toFixed(2)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2">
+                    Discount <Percent className="h-4 w-4" />
+                  </span>
+                  <Input
+                    type="number"
+                    value={discount}
+                    onChange={(e) =>
+                      setDiscount(
+                        Math.max(0, Math.min(100, Number(e.target.value)))
+                      )
+                    }
+                    className="h-8 w-20 text-right"
+                    placeholder="0"
+                  />
+                </div>
+                {discount > 0 && (
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>Discount Amount</span>
+                    <span>-${discountAmount.toFixed(2)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span>Tax ({(TAX_RATE * 100).toFixed(0)}%)</span>
+                  <span>+${taxedAmount.toFixed(2)}</span>
+                </div>
               </div>
-            </div>
-            <Separator />
-            <div className="w-full flex justify-between items-center text-lg font-bold">
-              <span>Total</span>
-              <span>${total.toFixed(2)}</span>
-            </div>
-            <Button
-              size="lg"
-              className="w-full"
-              onClick={handleCompleteSale}
-              disabled={!isAgeVerified || cart.length === 0}
-            >
-              <CreditCard className="mr-2 h-5 w-5" />
-              Complete Sale
-            </Button>
-          </CardFooter>
-        </Card>
+              <Separator />
+              <div className="w-full flex justify-between items-center text-lg font-bold">
+                <span>Total</span>
+                <span>${total.toFixed(2)}</span>
+              </div>
+              <Button
+                size="lg"
+                className="w-full"
+                onClick={handleCompleteSale}
+                disabled={!isAgeVerified || cart.length === 0}
+              >
+                <CreditCard className="mr-2 h-5 w-5" />
+                Complete Sale
+              </Button>
+            </CardFooter>
+          </Card>
+        </div>
       </div>
-    </div>
+      <ReceiptDialog
+        isOpen={isReceiptOpen}
+        onOpenChange={setIsReceiptOpen}
+        sale={completedSale}
+        onPrint={handlePrint}
+        receiptRef={receiptRef}
+      />
+    </>
   );
 }
 
-function AgeVerificationDialog({ onVerify, isVerified }: { onVerify: () => void; isVerified: boolean }) {
+function AgeVerificationDialog({
+  onVerify,
+  isVerified,
+}: {
+  onVerify: () => void;
+  isVerified: boolean;
+}) {
   if (isVerified) {
-    return <Badge variant="secondary" className="border-green-400/30 bg-green-500/20 text-green-400"><UserCheck className="mr-1 h-4 w-4" /> Verified</Badge>
+    return (
+      <Badge
+        variant="secondary"
+        className="border-green-400/30 bg-green-500/20 text-green-400"
+      >
+        <UserCheck className="mr-1 h-4 w-4" /> Verified
+      </Badge>
+    );
   }
-  
+
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
@@ -310,9 +390,55 @@ function AgeVerificationDialog({ onVerify, isVerified }: { onVerify: () => void;
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={onVerify} className="bg-primary hover:bg-primary/90">Verify</AlertDialogAction>
+          <AlertDialogAction
+            onClick={onVerify}
+            className="bg-primary hover:bg-primary/90"
+          >
+            Verify
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );
 }
+
+function ReceiptDialog({
+    isOpen,
+    onOpenChange,
+    sale,
+    onPrint,
+    receiptRef
+}: {
+    isOpen: boolean;
+    onOpenChange: (open: boolean) => void;
+    sale: CompletedSale | null;
+    onPrint: () => void;
+    receiptRef: React.RefObject<HTMLDivElement>;
+}) {
+    if (!sale) return null;
+
+    return (
+        <Dialog open={isOpen} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>Sale Receipt</DialogTitle>
+                    <DialogDescription>
+                        Transaction completed successfully.
+                    </DialogDescription>
+                </DialogHeader>
+                <div ref={receiptRef} className="p-4">
+                    <Receipt sale={sale} />
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
+                    <Button onClick={onPrint}>
+                        <Printer className="mr-2 h-4 w-4" />
+                        Print Receipt
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    )
+}
+
+    
