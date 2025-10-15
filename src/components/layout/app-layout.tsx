@@ -104,6 +104,14 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     } else if(user && userRole) {
         // We have a user and a role, so we're not loading the role.
         setIsRoleLoading(false);
+        // Added check to redirect if user is on the wrong page
+        if (pathname === '/' || pathname === '/login') {
+            if (userRole === 'Admin') {
+                router.replace('/admin');
+            } else if (userRole === 'Cashier') {
+                router.replace('/cashier');
+            }
+        }
     }
     
     return () => {
