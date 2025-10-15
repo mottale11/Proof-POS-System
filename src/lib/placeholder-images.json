@@ -1,3 +1,52 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "prod_1",
+      "description": "A bottle of vintage bourbon",
+      "imageUrl": "https://picsum.photos/seed/1/400/400",
+      "imageHint": "liquor bottle"
+    },
+    {
+      "id": "prod_2",
+      "description": "A can of craft IPA beer",
+      "imageUrl": "https://picsum.photos/seed/2/400/400",
+      "imageHint": "beer can"
+    },
+    {
+      "id": "prod_3",
+      "description": "A bottle of Cabernet Sauvignon wine",
+      "imageUrl": "https://picsum.photos/seed/3/400/400",
+      "imageHint": "wine bottle"
+    },
+    {
+      "id": "prod_4",
+      "description": "A bottle of premium vodka",
+      "imageUrl": "https://picsum.photos/seed/4/400/400",
+      "imageHint": "vodka bottle"
+    },
+    {
+      "id": "prod_5",
+      "description": "A bottle of London Dry Gin",
+      "imageUrl": "https://picsum.photos/seed/5/400/400",
+      "imageHint": "gin bottle"
+    },
+    {
+      "id": "prod_6",
+      "description": "A bottle of aged tequila",
+      "imageUrl": "https://picsum.photos/seed/6/400/400",
+      "imageHint": "tequila bottle"
+    },
+    {
+      "id": "prod_7",
+      "description": "A bottle of spiced rum",
+      "imageUrl": "https://picsum.photos/seed/7/400/400",
+      "imageHint": "rum bottle"
+    },
+    {
+      "id": "prod_8",
+      "description": "A bottle of sake",
+      "imageUrl": "https://picsum.photos/seed/8/400/400",
+      "imageHint": "sake bottle"
+    }
+  ]
 }

@@ -1,0 +1,90 @@
+import { PlaceHolderImages } from './placeholder-images';
+
+export type Product = {
+  id: string;
+  name: string;
+  category: string;
+  price: number;
+  quantity: number;
+  imageUrl: string;
+  imageHint: string;
+};
+
+const productDetails = [
+  { id: 'PROD001', name: 'Vintage Bourbon', category: 'Whiskey', price: 55.00, quantity: 24 },
+  { id: 'PROD002', name: 'Craft IPA', category: 'Beer', price: 8.50, quantity: 48 },
+  { id: 'PROD003', name: 'Cabernet Sauvignon', category: 'Wine', price: 25.00, quantity: 30 },
+  { id: 'PROD004', name: 'Premium Vodka', category: 'Vodka', price: 35.00, quantity: 40 },
+  { id: 'PROD005', name: 'London Dry Gin', category: 'Gin', price: 32.00, quantity: 35 },
+  { id: 'PROD006', name: 'Aged Tequila', category: 'Tequila', price: 45.00, quantity: 20 },
+  { id: 'PROD007', name: 'Spiced Rum', category: 'Rum', price: 28.00, quantity: 50 },
+  { id: 'PROD008', name: 'Sake Junmai', category: 'Sake', price: 22.00, quantity: 15 },
+];
+
+export const products: Product[] = productDetails.map((p, index) => {
+  const placeholder = PlaceHolderImages[index] || PlaceHolderImages[0];
+  return {
+    ...p,
+    imageUrl: placeholder.imageUrl,
+    imageHint: placeholder.imageHint,
+  };
+});
+
+
+export type SaleItem = {
+  productId: string;
+  productName: string;
+  quantity: number;
+  price: number;
+};
+
+export type Sale = {
+  id: string;
+  items: SaleItem[];
+  subtotal: number;
+  discount: number;
+  tax: number;
+  total: number;
+  date: string;
+};
+
+const today = new Date();
+const yesterday = new Date(new Date().setDate(today.getDate() - 1));
+
+export const sales: Sale[] = [
+  {
+    id: "SALE001",
+    date: today.toISOString(),
+    items: [
+      { productId: "PROD001", productName: "Vintage Bourbon", quantity: 2, price: 55.00 },
+      { productId: "PROD002", productName: "Craft IPA", quantity: 6, price: 8.50 },
+    ],
+    subtotal: 161.00,
+    discount: 16.10,
+    tax: 11.59,
+    total: 156.49,
+  },
+  {
+    id: "SALE002",
+    date: today.toISOString(),
+    items: [
+      { productId: "PROD003", productName: "Cabernet Sauvignon", quantity: 3, price: 25.00 },
+    ],
+    subtotal: 75.00,
+    discount: 0,
+    tax: 6.00,
+    total: 81.00,
+  },
+  {
+    id: "SALE003",
+    date: yesterday.toISOString(),
+    items: [
+      { productId: "PROD004", productName: "Premium Vodka", quantity: 1, price: 35.00 },
+      { productId: "PROD005", productName: "London Dry Gin", quantity: 1, price: 32.00 },
+    ],
+    subtotal: 67.00,
+    discount: 5.00,
+    tax: 4.96,
+    total: 66.96,
+  },
+];
