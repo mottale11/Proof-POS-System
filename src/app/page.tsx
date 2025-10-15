@@ -1,318 +1,45 @@
+// The existing page.tsx is being moved to /cashier, and this will be a redirect page.
 "use client";
 
-import { useState, useMemo } from "react";
-import Image from "next/image";
-import {
-  PlusCircle,
-  MinusCircle,
-  X,
-  CreditCard,
-  Percent,
-  AlertTriangle,
-  UserCheck,
-} from "lucide-react";
-import { products as allProducts, type Product } from "@/lib/data";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { useToast } from "@/hooks/use-toast";
-import { Badge } from "@/components/ui/badge";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useUser } from "@/firebase";
+import { doc, getDoc } from "firebase/firestore";
+import { useFirestore } from "@/firebase";
+import { Loader2 } from "lucide-react";
 
-type CartItem = {
-  product: Product;
-  quantity: number;
-};
+export default function HomeRedirect() {
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+  const firestore = useFirestore();
 
-const TAX_RATE = 0.08; // 8%
-
-export default function SalesPage() {
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [discount, setDiscount] = useState(0);
-  const [searchTerm, setSearchTerm] = useState("");
-  const { toast } = useToast();
-  const [isAgeVerified, setIsAgeVerified] = useState(false);
-
-  const addToCart = (product: Product) => {
-    setCart((prevCart) => {
-      const existingItem = prevCart.find(
-        (item) => item.product.id === product.id
-      );
-      if (existingItem) {
-        return prevCart.map((item) =>
-          item.product.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
+  useEffect(() => {
+    if (!isUserLoading) {
+      if (!user) {
+        router.replace("/login");
+      } else {
+        const userDocRef = doc(firestore, "users", user.uid);
+        getDoc(userDocRef).then((docSnap) => {
+          if (docSnap.exists()) {
+            const userData = docSnap.data();
+            if (userData.role === "Admin") {
+              router.replace("/admin");
+            } else {
+              router.replace("/cashier");
+            }
+          } else {
+            // Fallback or error handling
+            console.log("No such user document!");
+            router.replace("/login");
+          }
+        });
       }
-      return [...prevCart, { product, quantity: 1 }];
-    });
-  };
-
-  const updateQuantity = (productId: string, newQuantity: number) => {
-    if (newQuantity <= 0) {
-      removeFromCart(productId);
-    } else {
-      setCart((prevCart) =>
-        prevCart.map((item) =>
-          item.product.id === productId
-            ? { ...item, quantity: newQuantity }
-            : item
-        )
-      );
     }
-  };
-
-  const removeFromCart = (productId: string) => {
-    setCart((prevCart) =>
-      prevCart.filter((item) => item.product.id !== productId)
-    );
-  };
-
-  const subtotal = useMemo(() => {
-    return cart.reduce(
-      (acc, item) => acc + item.product.price * item.quantity,
-      0
-    );
-  }, [cart]);
-
-  const discountAmount = useMemo(() => {
-    return (subtotal * discount) / 100;
-  }, [subtotal, discount]);
-
-  const taxedAmount = useMemo(() => {
-    return (subtotal - discountAmount) * TAX_RATE;
-  }, [subtotal, discountAmount]);
-
-  const total = useMemo(() => {
-    return subtotal - discountAmount + taxedAmount;
-  }, [subtotal, discountAmount, taxedAmount]);
-
-  const filteredProducts = useMemo(() => {
-    return allProducts.filter((product) =>
-      product.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  }, [searchTerm]);
-
-  const handleCompleteSale = () => {
-    if (cart.length === 0) {
-      toast({
-        variant: "destructive",
-        title: "Empty Cart",
-        description: "Cannot complete sale with an empty cart.",
-      });
-      return;
-    }
-    toast({
-      title: "Sale Complete!",
-      description: `Total: $${total.toFixed(2)}.`,
-    });
-    setCart([]);
-    setDiscount(0);
-    setIsAgeVerified(false);
-  };
+  }, [user, isUserLoading, router, firestore]);
 
   return (
-    <div className="grid md:grid-cols-3 gap-6 h-[calc(100vh-theme(spacing.14)-theme(spacing.12))]">
-      <div className="md:col-span-2">
-        <Card className="h-full flex flex-col">
-          <CardHeader>
-            <Input
-              placeholder="Search products..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="max-w-sm"
-            />
-          </CardHeader>
-          <CardContent className="flex-1 overflow-auto p-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-              {filteredProducts.map((product) => (
-                <Card
-                  key={product.id}
-                  className="overflow-hidden cursor-pointer hover:border-primary transition-colors group"
-                  onClick={() => addToCart(product)}
-                >
-                  <div className="relative aspect-square w-full">
-                    <Image
-                      src={product.imageUrl}
-                      alt={product.name}
-                      fill
-                      className="object-cover group-hover:scale-105 transition-transform"
-                      data-ai-hint={product.imageHint}
-                    />
-                  </div>
-                  <div className="p-3">
-                    <h3 className="font-semibold text-sm truncate">
-                      {product.name}
-                    </h3>
-                    <p className="text-muted-foreground text-xs">
-                      ${product.price.toFixed(2)}
-                    </p>
-                  </div>
-                </Card>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="md:col-span-1">
-        <Card className="h-full flex flex-col">
-          <CardHeader>
-            <div className="flex justify-between items-center">
-              <CardTitle>Current Sale</CardTitle>
-              <AgeVerificationDialog onVerify={() => setIsAgeVerified(true)} isVerified={isAgeVerified} />
-            </div>
-          </CardHeader>
-          <CardContent className="flex-1 overflow-auto p-4 space-y-4">
-            {cart.length === 0 ? (
-              <p className="text-muted-foreground text-center pt-10">
-                Cart is empty
-              </p>
-            ) : (
-              cart.map((item) => (
-                <div key={item.product.id} className="flex items-center gap-4">
-                  <Image
-                    src={item.product.imageUrl}
-                    alt={item.product.name}
-                    width={48}
-                    height={48}
-                    className="rounded-md object-cover"
-                    data-ai-hint={item.product.imageHint}
-                  />
-                  <div className="flex-1">
-                    <p className="font-medium text-sm">{item.product.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      ${item.product.price.toFixed(2)}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      onClick={() =>
-                        updateQuantity(item.product.id, item.quantity - 1)
-                      }
-                    >
-                      <MinusCircle className="h-4 w-4" />
-                    </Button>
-                    <span>{item.quantity}</span>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      onClick={() =>
-                        updateQuantity(item.product.id, item.quantity + 1)
-                      }
-                    >
-                      <PlusCircle className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 text-destructive hover:text-destructive"
-                    onClick={() => removeFromCart(item.product.id)}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              ))
-            )}
-          </CardContent>
-          <CardFooter className="flex flex-col gap-4 !p-4 border-t">
-            <div className="w-full space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span>Subtotal</span>
-                <span>${subtotal.toFixed(2)}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-2">
-                  Discount <Percent className="h-4 w-4" />
-                </span>
-                <Input
-                  type="number"
-                  value={discount}
-                  onChange={(e) => setDiscount(Math.max(0, Math.min(100, Number(e.target.value))))}
-                  className="h-8 w-20 text-right"
-                  placeholder="0"
-                />
-              </div>
-              {discount > 0 && (
-                <div className="flex justify-between text-muted-foreground">
-                  <span>Discount Amount</span>
-                  <span>-${discountAmount.toFixed(2)}</span>
-                </div>
-              )}
-              <div className="flex justify-between">
-                <span>Tax ({(TAX_RATE * 100).toFixed(0)}%)</span>
-                <span>+${taxedAmount.toFixed(2)}</span>
-              </div>
-            </div>
-            <Separator />
-            <div className="w-full flex justify-between items-center text-lg font-bold">
-              <span>Total</span>
-              <span>${total.toFixed(2)}</span>
-            </div>
-            <Button
-              size="lg"
-              className="w-full"
-              onClick={handleCompleteSale}
-              disabled={!isAgeVerified || cart.length === 0}
-            >
-              <CreditCard className="mr-2 h-5 w-5" />
-              Complete Sale
-            </Button>
-          </CardFooter>
-        </Card>
-      </div>
+    <div className="flex h-screen w-full items-center justify-center">
+      <Loader2 className="h-10 w-10 animate-spin" />
     </div>
-  );
-}
-
-function AgeVerificationDialog({ onVerify, isVerified }: { onVerify: () => void; isVerified: boolean }) {
-  if (isVerified) {
-    return <Badge variant="secondary" className="border-green-400/30 bg-green-500/20 text-green-400"><UserCheck className="mr-1 h-4 w-4" /> Verified</Badge>
-  }
-  
-  return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
-        <Button variant="destructive" size="sm">
-          <AlertTriangle className="mr-2 h-4 w-4" /> Verify Age
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Age Verification Required</AlertDialogTitle>
-          <AlertDialogDescription>
-            Please verify the customer's age using a valid ID. By clicking
-            "Verify", you confirm the customer is of legal drinking age.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={onVerify} className="bg-primary hover:bg-primary/90">Verify</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   );
 }

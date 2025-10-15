@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import {
   ShoppingCart,
-  Package,
-  LineChart,
-  Settings,
+  LayoutDashboard,
+  LogOut,
   Flame,
+  Loader2,
+  Shield,
+  User,
 } from "lucide-react";
 
 import {
@@ -22,23 +24,66 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from "@/components/ui/sidebar";
-import { Toaster } from "@/components/ui/toaster";
 import { Button } from "@/components/ui/button";
-
-const menuItems = [
-  { href: "/", label: "Sales", icon: ShoppingCart },
-  { href: "/inventory", label: "Inventory", icon: Package },
-  { href: "/reports", label: "Reports", icon: LineChart },
-];
+import { useAuth, useUser } from "@/firebase";
+import { useEffect, useState } from "react";
+import { doc, getDoc } from "firebase/firestore";
+import { useFirestore } from "@/firebase";
+import { Avatar, AvatarFallback } from "../ui/avatar";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+  const router = useRouter();
+  const [userRole, setUserRole] = useState<string | null>(null);
+  const firestore = useFirestore();
+
+  useEffect(() => {
+    if (!isUserLoading && !user && pathname !== '/login') {
+      router.replace('/login');
+    }
+    if (user) {
+      const userDocRef = doc(firestore, "users", user.uid);
+      getDoc(userDocRef).then((docSnap) => {
+        if (docSnap.exists()) {
+          const userData = docSnap.data();
+          setUserRole(userData.role);
+        }
+      });
+    } else {
+        setUserRole(null);
+    }
+  }, [user, isUserLoading, pathname, router, firestore]);
+
+  const handleLogout = async () => {
+    await auth.signOut();
+    router.push('/login');
+  };
 
   const getPageTitle = () => {
-    const currentPath = pathname.split('/')[1];
-    if (currentPath === '') return 'Sales';
-    const menuItem = menuItems.find(item => item.href === `/${currentPath}`);
-    return menuItem ? menuItem.label : (currentPath.charAt(0).toUpperCase() + currentPath.slice(1));
+    const segments = pathname.split('/').filter(Boolean);
+    if (segments.length === 0) return 'Home';
+    const lastSegment = segments[segments.length - 1];
+    return lastSegment.charAt(0).toUpperCase() + lastSegment.slice(1);
+  }
+
+  const menuItems = userRole === "Admin" ? [
+    { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
+  ] : [
+    { href: "/cashier", label: "Sales", icon: ShoppingCart },
+  ];
+
+  if (pathname === '/login') {
+    return <>{children}</>;
+  }
+
+  if (isUserLoading || (user && !userRole)) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        <Loader2 className="h-10 w-10 animate-spin" />
+      </div>
+    );
   }
 
   return (
@@ -58,7 +103,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               <SidebarMenuItem key={item.href}>
                 <SidebarMenuButton
                   asChild
-                  isActive={pathname === item.href}
+                  isActive={pathname.startsWith(item.href)}
                   tooltip={{ children: item.label }}
                 >
                   <Link href={item.href}>
@@ -71,17 +116,27 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter>
+            {user && (
+                 <div className="flex items-center gap-3 p-2 rounded-md border border-sidebar-border bg-sidebar-accent">
+                    <Avatar className="h-9 w-9">
+                        <AvatarFallback className="bg-primary text-primary-foreground">
+                            {user.email?.charAt(0).toUpperCase()}
+                        </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 overflow-hidden">
+                        <p className="text-sm font-medium truncate text-sidebar-foreground">{user.email}</p>
+                        <p className="text-xs text-sidebar-foreground/70 flex items-center gap-1">
+                            {userRole === 'Admin' ? <Shield className="h-3 w-3" /> : <User className="h-3 w-3" />}
+                            {userRole}
+                        </p>
+                    </div>
+                 </div>
+            )}
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                isActive={pathname === "/settings"}
-                tooltip={{ children: "Settings" }}
-              >
-                <Link href="/settings">
-                  <Settings />
-                  <span>Settings</span>
-                </Link>
+              <SidebarMenuButton onClick={handleLogout} tooltip={{ children: "Logout" }}>
+                <LogOut />
+                <span>Logout</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -95,7 +150,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </h1>
         </header>
         <main className="flex-1 overflow-auto p-6">{children}</main>
-        <Toaster />
       </SidebarInset>
     </SidebarProvider>
   );
