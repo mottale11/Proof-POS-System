@@ -24,9 +24,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Flame, Loader2 } from 'lucide-react';
-import { initiateEmailSignIn } from '@/firebase/non-blocking-login';
 import { useAuth } from '@/firebase';
 import { FirebaseError } from 'firebase/app';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -52,22 +52,7 @@ export default function LoginPage() {
   const onSubmit = async (values: LoginFormValues) => {
     setIsLoading(true);
     try {
-        await new Promise<void>((resolve, reject) => {
-            initiateEmailSignIn(auth, values.email, values.password);
-            const unsubscribe = auth.onAuthStateChanged(user => {
-                unsubscribe();
-                if (user) {
-                    resolve();
-                } else {
-                    // This might not be the right place to handle login failure,
-                    // as onAuthStateChanged will fire with null on failed login.
-                    // The error is better caught in the catch block.
-                }
-            }, error => {
-                unsubscribe();
-                reject(error);
-            });
-        });
+        await signInWithEmailAndPassword(auth, values.email, values.password);
         router.push('/');
     } catch (error) {
       console.error(error);
@@ -80,7 +65,7 @@ export default function LoginPage() {
                   description = 'Invalid email or password. Please try again.';
                   break;
               default:
-                  description = 'Failed to log in. Please check your credentials.';
+                  description = `Failed to log in. Please check your credentials. (${error.code})`;
                   break;
           }
       }
