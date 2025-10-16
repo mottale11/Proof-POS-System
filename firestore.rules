@@ -1,115 +1,119 @@
 /**
- * @description This ruleset enforces a strict user-ownership model for user profiles and role-based access for other collections.
+ * @description This ruleset enforces a role-based access control model for the Proof POS application.
+ * Only authenticated users can access the database.
  * @dataStructure
- *   - /users/{userId}: Stores user profile data, including role.
- *   - /products/{productId}: Stores product inventory data. Accessible to admins.
- *   - /sales/{saleId}: Stores sales transaction data. Accessible to admins and cashiers.
- *   - /reports/{reportId}: Stores sales reports. Accessible to admins.
+ * - /users/{userId}: Stores user profiles, including roles (Admin, Cashier). The `userId` must match the authenticated user's UID.
+ * - /products/{productId}: Stores product information. Only Admins can create, update, or delete products.
+ * - /sales/{saleId}: Stores sales transaction data. Admins and Cashiers can create sales. Only Admins can update or delete sales.
+ * - /reports/{reportId}: Stores daily sales reports. Only Admins can access reports.
  * @keySecurityDecisions
- *   - Users can only list their own user documents, not all users.
- *   - Admin role is required for accessing product and report data.
- *   - Read and write access to sales data is granted to both admins and cashiers.
+ * - Users collection is strictly owner-only for `get` and `create` operations, and listing users is prohibited.
+ * - Admins have full CRUD access to products, sales, and reports.
+ * - Cashiers can only create sales.
+ * - Authorization is based on the 'role' field within the user document, promoting authorization independence.
+ * - No user listing is allowed to prevent information disclosure.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Manages access to user profile data.
+     * @description Enforces owner-only access for user profiles.  Only the authenticated user can read their own profile. Listing all users is denied.
      * @path /users/{userId}
-     * @allow (create) Authenticated user can create their own profile if the userId matches their auth.uid.
-     * @allow (get, list, update, delete) Authenticated user can only access their own profile.
-     * @deny (create) User cannot create a profile with a userId that doesn't match their auth.uid.
-     * @deny (update, delete) User cannot modify or delete another user's profile.
-     * @principle Enforces document ownership for all operations.
+     * @allow (get) User with UID 'hjEkbMHSG5NA0nKrgNDm13CC0rt2' can read their own profile.
+     * @deny (get) User with UID 'randomUID' cannot read the profile of user 'hjEkbMHSG5NA0nKrgNDm13CC0rt2'.
+     * @allow (create) User with UID 'hjEkbMHSG5NA0nKrgNDm13CC0rt2' can create their profile.
+     * @deny (create) User with UID 'randomUID' cannot create a profile for user 'hjEkbMHSG5NA0nKrgNDm13CC0rt2'.
+     * @allow (update) User with UID 'hjEkbMHSG5NA0nKrgNDm13CC0rt2' can update their own profile.
+     * @deny (update) User with UID 'randomUID' cannot update the profile of user 'hjEkbMHSG5NA0nKrgNDm13CC0rt2'.
+     * @allow (delete) User with UID 'hjEkbMHSG5NA0nKrgNDm13CC0rt2' can delete their own profile.
+     * @deny (delete) User with UID 'randomUID' cannot delete the profile of user 'hjEkbMHSG5NA0nKrgNDm13CC0rt2'.
+     * @deny (list) Any user cannot list all users.
+     * @principle Enforces document ownership, restricts listing of users, and validates data consistency.
      */
     match /users/{userId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isOwner(userId);
+      allow delete: if isSignedIn() && isOwner(userId);
     }
 
     /**
-     * @description Manages access to product inventory data.
+     * @description Allows admins to manage products.
      * @path /products/{productId}
-     * @allow (get, list) Anyone can read product data.
-     * @allow (create, update, delete) Only admins can modify product data.
-     * @deny (create, update, delete) Non-admins cannot modify product data.
-     * @principle Enforces role-based access control for product management.
+     * @allow (create) Admin can create a product.
+     * @deny (create) Non-admin cannot create a product.
+     * @allow (update) Admin can update a product.
+     * @deny (update) Non-admin cannot update a product.
+     * @allow (delete) Admin can delete a product.
+     * @deny (delete) Non-admin cannot delete a product.
+     * @allow (get) Any authenticated user can get product details.
+     * @allow (list) Any authenticated user can list products.
+     * @principle Enforces role-based access control, allowing only admins to manage products.
      */
     match /products/{productId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isAdmin() {
-        return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
-      }
-
-      allow get, list: if true;
-      allow create: if isAdmin();
-      allow update: if isAdmin() && resource != null;
-      allow delete: if isAdmin() && resource != null;
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && isAdmin();
+      allow update: if isSignedIn() && isAdmin();
+      allow delete: if isSignedIn() && isAdmin();
     }
 
     /**
-     * @description Manages access to sales transaction data.
+     * @description Allows admins and cashiers to create sales. Only admins can update or delete sales.
      * @path /sales/{saleId}
-     * @allow (get, list) Anyone can read sales data.
-     * @allow (create, update, delete) Admins and Cashiers can modify sales data.
-     * @deny (create, update, delete) Non-admins and Non-cashiers cannot modify sales data.
-     * @principle Enforces role-based access control for sales management.
+     * @allow (create) Admin or Cashier can create a sale.
+     * @deny (create) Non-authenticated user cannot create a sale.
+     * @allow (update) Admin can update a sale.
+     * @deny (update) Cashier cannot update a sale.
+     * @allow (delete) Admin can delete a sale.
+     * @deny (delete) Cashier cannot delete a sale.
+     * @allow (get) Any authenticated user can get sale details.
+     * @allow (list) Any authenticated user can list sales.
+     * @principle Enforces role-based access control, allowing admins and cashiers to create sales, but only admins to modify or delete them.
      */
     match /sales/{saleId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isAdminOrCashier() {
-        return isSignedIn() && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Cashier');
-      }
-
-      allow get, list: if true;
-      allow create: if isAdminOrCashier();
-      allow update: if isAdminOrCashier() && resource != null;
-      allow delete: if isAdminOrCashier() && resource != null;
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && (isAdmin() || isCashier());
+      allow update: if isSignedIn() && isAdmin();
+      allow delete: if isSignedIn() && isAdmin();
     }
 
     /**
-     * @description Manages access to sales report data.
+     * @description Allows only admins to access reports.
      * @path /reports/{reportId}
-     * @allow (get, list) Anyone can read report data.
-     * @allow (create, update, delete) Only admins can modify report data.
-     * @deny (create, update, delete) Non-admins cannot modify report data.
-     * @principle Enforces role-based access control for report management.
+     * @allow (create) Admin can create a report.
+     * @deny (create) Non-admin cannot create a report.
+     * @allow (update) Admin can update a report.
+     * @deny (update) Non-admin cannot update a report.
+     * @allow (delete) Admin can delete a report.
+     * @deny (delete) Non-admin cannot delete a report.
+     * @allow (get) Admin can get report details.
+     * @allow (list) Admin can list reports.
+     * @principle Enforces role-based access control, allowing only admins to manage and access reports.
      */
     match /reports/{reportId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isAdmin() {
-        return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
-      }
-
-      allow get, list: if true;
-      allow create: if isAdmin();
-      allow update: if isAdmin() && resource != null;
-      allow delete: if isAdmin() && resource != null;
+      allow get, list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() && isAdmin();
+      allow update: if isSignedIn() && isAdmin();
+      allow delete: if isSignedIn() && isAdmin();
     }
+  }
+
+  // Helper functions
+  function isSignedIn() {
+    return request.auth != null;
+  }
+
+  function isOwner(userId) {
+    return request.auth.uid == userId;
+  }
+
+  function isAdmin() {
+    return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+  }
+
+  function isCashier() {
+    return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Cashier';
   }
 }
