@@ -130,6 +130,7 @@ export default function LoginPage() {
                       <Input
                         type="email"
                         placeholder="admin@example.com"
+                        autoComplete="email"
                         {...field}
                       />
                     </FormControl>
@@ -144,7 +145,7 @@ export default function LoginPage() {
                   <FormItem>
                     <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} />
+                      <Input type="password" placeholder="••••••••" autoComplete="current-password" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

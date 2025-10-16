@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -144,7 +145,7 @@ export default function UserManagement() {
                     <FormItem>
                       <FormLabel>Email</FormLabel>
                       <FormControl>
-                        <Input type="email" placeholder="user@example.com" {...field} />
+                        <Input type="email" placeholder="user@example.com" autoComplete="email" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -157,7 +158,7 @@ export default function UserManagement() {
                     <FormItem>
                       <FormLabel>Password</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="••••••••" {...field} />
+                        <Input type="password" placeholder="••••••••" autoComplete="new-password" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

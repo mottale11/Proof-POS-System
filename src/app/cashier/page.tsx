@@ -214,6 +214,9 @@ export default function SalesPage() {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="max-w-sm"
+                id="product-search"
+                name="product-search"
+                autoComplete="off"
               />
             </CardHeader>
             <CardContent className="flex-1 overflow-auto p-4">
@@ -329,10 +332,12 @@ export default function SalesPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-2">
-                    Discount <Percent className="h-4 w-4" />
+                    <Label htmlFor="discount-percent">Discount <Percent className="h-4 w-4" /></Label>
                   </span>
                   <Input
                     type="number"
+                    id="discount-percent"
+                    name="discount-percent"
                     value={discount}
                     onChange={(e) =>
                       setDiscount(
@@ -487,6 +492,7 @@ function PaymentDialog({
                            <Label htmlFor="amount-received">Amount Received</Label>
                            <Input
                              id="amount-received"
+                             name="amount-received"
                              type="number"
                              value={amountReceived}
                              onChange={(e) => setAmountReceived(e.target.value)}

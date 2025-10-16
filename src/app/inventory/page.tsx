@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -110,14 +111,14 @@ export default function InventoryPage() {
                     <FormField control={form.control} name="name" render={({ field }) => (
                       <FormItem>
                         <FormLabel>Product Name</FormLabel>
-                        <FormControl><Input {...field} /></FormControl>
+                        <FormControl><Input {...field} autoComplete="product-name" /></FormControl>
                         <FormMessage />
                       </FormItem>
                     )} />
                     <FormField control={form.control} name="category" render={({ field }) => (
                       <FormItem>
                         <FormLabel>Category</FormLabel>
-                        <FormControl><Input {...field} /></FormControl>
+                        <FormControl><Input {...field} autoComplete="category" /></FormControl>
                         <FormMessage />
                       </FormItem>
                     )} />
@@ -253,7 +254,7 @@ function StockAlert() {
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
-          <Input placeholder="Product Name" value={productName} onChange={(e) => setProductName(e.target.value)} />
+          <Input placeholder="Product Name" value={productName} onChange={(e) => setProductName(e.target.value)} autoComplete="product-name" />
           <Input placeholder="Expected Quantity (from system)" type="number" value={expectedQuantity} onChange={(e) => setExpectedQuantity(e.target.value)} />
           <Input placeholder="Actual (Counted) Quantity" type="number" value={actualQuantity} onChange={(e) => setActualQuantity(e.target.value)} />
         </div>
