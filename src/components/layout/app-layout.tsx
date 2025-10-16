@@ -27,7 +27,7 @@ import {
   SidebarInset,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
-import { useAuth, useUser, useMemoFirebase } from "@/firebase";
+import { useAuth, useUser } from "@/firebase";
 import { useEffect, useState } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
@@ -43,17 +43,17 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const firestore = useFirestore();
 
   useEffect(() => {
-    // 1. Wait for Firebase Auth to initialize and determine user
+    // 1. Wait for Firebase Auth to initialize
     if (isUserLoading) {
       return;
     }
 
-    // 2. If no user is logged in, redirect to login page (unless already there)
+    // 2. If no user is logged in, redirect to login page
     if (!user) {
       if (pathname !== '/login') {
         router.replace('/login');
       } else {
-        // If we're already on the login page, there's nothing else to load.
+        // Already on login page, no further action needed
         setIsRoleLoading(false);
       }
       return;
@@ -67,13 +67,34 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         if (docSnap.exists()) {
           const role = docSnap.data()?.role;
           setUserRole(role);
+
+          // 4. Once role is fetched, perform redirection
+          const onLoginPage = pathname === '/login';
+          const onRootPage = pathname === '/';
+          
+          if (role === 'Admin' && (onLoginPage || onRootPage)) {
+            router.replace('/admin');
+          } else if (role === 'Cashier' && (onLoginPage || onRootPage)) {
+            router.replace('/cashier');
+          } else if (!role && !onLoginPage) {
+             // User exists in auth but not in firestore (e.g., during creation)
+             // or has no role. Send to login.
+             router.replace('/login');
+          }
+
         } else {
-          // If the user document doesn't exist, they have no role.
+          // No user document found in Firestore, treat as no role
           setUserRole(null);
+          if (pathname !== '/login') {
+             router.replace('/login');
+          }
         }
       } catch (error) {
         console.error("Error fetching user role:", error);
         setUserRole(null);
+        if (pathname !== '/login') {
+            router.replace('/login');
+        }
       } finally {
         setIsRoleLoading(false);
       }
@@ -82,29 +103,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     fetchUserRole();
 
   }, [user, isUserLoading, pathname, router, firestore]);
-
-  useEffect(() => {
-    // This separate effect handles redirection AFTER the role has been determined.
-    if (isUserLoading || isRoleLoading) {
-      return; // Don't redirect until we know the role
-    }
-
-    if (user && userRole) {
-      // If user is on a generic page, redirect to their dashboard
-      if (pathname === '/' || pathname === '/login') {
-        if (userRole === 'Admin') {
-          router.replace('/admin');
-        } else if (userRole === 'Cashier') {
-          router.replace('/cashier');
-        }
-      }
-    } else if (user && !userRole && pathname !== '/login') {
-        // Logged in but no role (e.g. still being created), stay on login page
-        // Or handle as an error state, for now we redirect to login to be safe
-        router.replace('/login');
-    }
-
-  }, [userRole, isRoleLoading, isUserLoading, user, pathname, router]);
 
   const handleLogout = async () => {
     await auth.signOut();
@@ -131,26 +129,28 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     { href: "/cashier", label: "Sales", icon: ShoppingCart },
   ];
 
-  // Show login page without layout
+  // While auth or role is loading, show a full-screen loader
+  // UNLESS we are already on the login page (to avoid flicker)
+  const showLoadingScreen = (isUserLoading || isRoleLoading) && pathname !== '/login';
+
   if (pathname === '/login') {
     return <>{children}</>;
   }
-  
-  // Show a global loading screen while we determine user status and role.
-  if (isUserLoading || isRoleLoading) {
+
+  if (showLoadingScreen) {
     return (
-      <div className="flex h-screen w-full items-center justify-center">
+      <div className="flex h-screen w-full items-center justify-center bg-background">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />
         <p className="ml-4">Authenticating...</p>
       </div>
     );
   }
-  
-  // If we finished loading but there's no user or role, something is wrong.
-  // The useEffect hooks should have already redirected, but this is a fallback.
+
+  // After loading, if there's no user or role, they should have been redirected.
+  // This avoids rendering the layout for a split second before redirecting.
   if (!user || !userRole) {
-      return (
-        <div className="flex h-screen w-full items-center justify-center">
+    return (
+        <div className="flex h-screen w-full items-center justify-center bg-background">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
             <p className="ml-4">Redirecting...</p>
         </div>
