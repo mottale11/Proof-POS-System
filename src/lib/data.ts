@@ -8,17 +8,20 @@ export type Product = {
   quantity: number;
   imageUrl: string;
   imageHint: string;
+  lowStockThreshold: number;
+  batchNumber: string;
+  expiryDate: string;
 };
 
 const productDetails = [
-  { id: 'PROD001', name: 'Vintage Bourbon', category: 'Whiskey', price: 55.00, quantity: 24 },
-  { id: 'PROD002', name: 'Craft IPA', category: 'Beer', price: 8.50, quantity: 48 },
-  { id: 'PROD003', name: 'Cabernet Sauvignon', category: 'Wine', price: 25.00, quantity: 30 },
-  { id: 'PROD004', name: 'Premium Vodka', category: 'Vodka', price: 35.00, quantity: 40 },
-  { id: 'PROD005', name: 'London Dry Gin', category: 'Gin', price: 32.00, quantity: 35 },
-  { id: 'PROD006', name: 'Aged Tequila', category: 'Tequila', price: 45.00, quantity: 20 },
-  { id: 'PROD007', name: 'Spiced Rum', category: 'Rum', price: 28.00, quantity: 50 },
-  { id: 'PROD008', name: 'Sake Junmai', category: 'Sake', price: 22.00, quantity: 15 },
+  { id: 'PROD001', name: 'Vintage Bourbon', category: 'Whiskey', price: 55.00, quantity: 12, lowStockThreshold: 10, batchNumber: 'B01A', expiryDate: '2028-12-31' },
+  { id: 'PROD002', name: 'Craft IPA', category: 'Beer', price: 8.50, quantity: 48, lowStockThreshold: 24, batchNumber: 'B02C', expiryDate: '2025-06-30' },
+  { id: 'PROD003', name: 'Cabernet Sauvignon', category: 'Wine', price: 25.00, quantity: 8, lowStockThreshold: 12, batchNumber: 'B03W', expiryDate: '2027-08-15' },
+  { id: 'PROD004', name: 'Premium Vodka', category: 'Vodka', price: 35.00, quantity: 40, lowStockThreshold: 15, batchNumber: 'B04V', expiryDate: '2030-01-01' },
+  { id: 'PROD005', name: 'London Dry Gin', category: 'Gin', price: 32.00, quantity: 35, lowStockThreshold: 15, batchNumber: 'B05G', expiryDate: '2029-05-20' },
+  { id: 'PROD006', name: 'Aged Tequila', category: 'Tequila', price: 45.00, quantity: 5, lowStockThreshold: 10, batchNumber: 'B06T', expiryDate: '2032-03-10' },
+  { id: 'PROD007', name: 'Spiced Rum', category: 'Rum', price: 28.00, quantity: 50, lowStockThreshold: 20, batchNumber: 'B07R', expiryDate: '2026-11-01' },
+  { id: 'PROD008', name: 'Sake Junmai', category: 'Sake', price: 22.00, quantity: 15, lowStockThreshold: 10, batchNumber: 'B08S', expiryDate: '2025-09-01' },
 ];
 
 export const products: Product[] = productDetails.map((p, index) => {
