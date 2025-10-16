@@ -334,7 +334,7 @@ export default function SalesPage() {
                 <CardTitle>Current Sale</CardTitle>
                 <AgeVerificationDialog
                   onVerify={() => setIsAgeVerified(true)}
-                  isVerified={isVerified}
+                  isVerified={isAgeVerified}
                 />
               </div>
             </CardHeader>
@@ -628,6 +628,8 @@ const ReceiptDialog = React.forwardRef<HTMLDivElement, {
     )
 });
 ReceiptDialog.displayName = "ReceiptDialog";
+
+    
 
     
 
