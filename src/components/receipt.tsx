@@ -31,11 +31,9 @@ type CompletedSale = {
     cashierName: string;
 }
 
-export class Receipt extends React.PureComponent<{ sale: CompletedSale }> {
-  render() {
-    const { sale } = this.props;
+export const Receipt = React.forwardRef<HTMLDivElement, { sale: CompletedSale }>(({ sale }, ref) => {
     return (
-      <div className="bg-background text-foreground font-mono text-sm p-6 max-w-sm mx-auto shadow-lg rounded-lg border">
+      <div ref={ref} className="bg-background text-foreground font-mono text-sm p-6 max-w-sm mx-auto shadow-lg rounded-lg border">
         <div className="text-center mb-6">
           <h1 className="text-xl font-bold font-sans">Proof POS</h1>
           <p className="text-xs text-muted-foreground">Sophistication in every sale.</p>
@@ -109,5 +107,6 @@ export class Receipt extends React.PureComponent<{ sale: CompletedSale }> {
         </div>
       </div>
     );
-  }
-}
+});
+
+Receipt.displayName = 'Receipt';
