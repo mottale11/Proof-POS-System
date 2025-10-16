@@ -220,8 +220,11 @@ export default function SalesPage() {
     };
     
     if (paymentMethod === 'Cash') {
-        saleData.amountReceived = parseFloat(amountReceived);
-        saleData.changeDue = changeDue;
+        const received = parseFloat(amountReceived);
+        if (!isNaN(received)) {
+            saleData.amountReceived = received;
+            saleData.changeDue = received > total ? received - total : 0;
+        }
     }
 
     setCompletedSale(saleData);
@@ -278,12 +281,12 @@ export default function SalesPage() {
             <CardContent className="flex-1 overflow-auto p-4">
               { isManualSearch && (
                 <Input
+                  id="product-search"
+                  name="product-search"
                   placeholder="Search products..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="max-w-sm mb-4"
-                  id="product-search"
-                  name="product-search"
                   autoComplete="off"
                   autoFocus
                 />
@@ -457,7 +460,6 @@ export default function SalesPage() {
         isOpen={isPaymentDialogOpen}
         onOpenChange={setIsPaymentDialogOpen}
         total={total}
-        changeDue={changeDue}
         amountReceived={amountReceived}
         setAmountReceived={setAmountReceived}
         onCompleteSale={handleCompleteSale}
@@ -525,7 +527,6 @@ function PaymentDialog({
     isOpen,
     onOpenChange,
     total,
-    changeDue,
     amountReceived,
     setAmountReceived,
     onCompleteSale,
@@ -533,11 +534,18 @@ function PaymentDialog({
     isOpen: boolean;
     onOpenChange: (open: boolean) => void;
     total: number;
-    changeDue: number;
     amountReceived: string;
     setAmountReceived: (value: string) => void;
     onCompleteSale: (paymentMethod: string) => void;
 }) {
+    const changeDue = useMemo(() => {
+        const received = parseFloat(amountReceived);
+        if (!isNaN(received) && received > total) {
+            return received - total;
+        }
+        return 0;
+    }, [amountReceived, total]);
+
     const isCashPaymentValid = useMemo(() => {
         const received = parseFloat(amountReceived);
         return !isNaN(received) && received >= total;
@@ -628,9 +636,5 @@ const ReceiptDialog = React.forwardRef<HTMLDivElement, {
     )
 });
 ReceiptDialog.displayName = "ReceiptDialog";
-
-    
-
-    
 
     
