@@ -93,16 +93,15 @@ export default function SalesPage() {
   const [scannedBarcode, setScannedBarcode] = useState('');
   const [isManualSearch, setIsManualSearch] = useState(false);
 
+    const handlePrint = useReactToPrint({
+      content: () => receiptRef.current,
+    });
+
   useEffect(() => {
     if (!isManualSearch && barcodeInputRef.current) {
         barcodeInputRef.current.focus();
     }
   }, [isManualSearch]);
-
-
-  const handlePrint = useReactToPrint({
-    content: () => receiptRef.current,
-  });
 
 
   const addToCart = (product: Product) => {
@@ -159,14 +158,6 @@ export default function SalesPage() {
   const total = useMemo(() => {
     return subtotal - discountAmount + taxedAmount;
   }, [subtotal, discountAmount, taxedAmount]);
-
-  const changeDue = useMemo(() => {
-    const received = parseFloat(amountReceived);
-    if (!isNaN(received) && received > total) {
-      return received - total;
-    }
-    return 0;
-  }, [amountReceived, total]);
 
   const filteredProducts = useMemo(() => {
     if (!isManualSearch) return [];
@@ -456,7 +447,7 @@ export default function SalesPage() {
         </div>
       </div>
 
-      <PaymentDialog 
+      <PaymentDialog
         isOpen={isPaymentDialogOpen}
         onOpenChange={setIsPaymentDialogOpen}
         total={total}
@@ -469,7 +460,7 @@ export default function SalesPage() {
         isOpen={isReceiptOpen}
         onOpenChange={setIsReceiptOpen}
         sale={completedSale}
-        onPrint={handlePrint}
+        handlePrint={handlePrint}
         ref={receiptRef}
       />
     </>
@@ -606,8 +597,8 @@ const ReceiptDialog = React.forwardRef<HTMLDivElement, {
     isOpen: boolean;
     onOpenChange: (open: boolean) => void;
     sale: CompletedSale | null;
-    onPrint: () => void;
-}>(({ isOpen, onOpenChange, sale, onPrint }, ref) => {
+    handlePrint: () => void;
+}>(({ isOpen, onOpenChange, sale, handlePrint }, ref) => {
     if (!sale) return null;
 
     return (
@@ -626,7 +617,7 @@ const ReceiptDialog = React.forwardRef<HTMLDivElement, {
                 </ScrollArea>
                 <DialogFooter className="pt-4 border-t">
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
-                    <Button onClick={onPrint}>
+                    <Button onClick={handlePrint}>
                         <Printer className="mr-2 h-4 w-4" />
                         Print Receipt
                     </Button>
@@ -636,5 +627,3 @@ const ReceiptDialog = React.forwardRef<HTMLDivElement, {
     )
 });
 ReceiptDialog.displayName = "ReceiptDialog";
-
-    
