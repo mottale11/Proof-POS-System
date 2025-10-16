@@ -51,7 +51,6 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Receipt } from "@/components/receipt";
-import { useReactToPrint } from "react-to-print";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -96,9 +95,9 @@ export default function SalesPage() {
   const [scannedBarcode, setScannedBarcode] = useState('');
   const [isManualSearch, setIsManualSearch] = useState(false);
 
-    const handlePrint = useReactToPrint({
-      content: () => receiptRef.current,
-    });
+  const handlePrint = () => {
+    window.print();
+  };
 
   useEffect(() => {
     if (!isManualSearch && barcodeInputRef.current) {
@@ -249,7 +248,7 @@ export default function SalesPage() {
 
   return (
     <>
-      <div className="grid md:grid-cols-3 gap-6 h-[calc(100vh-theme(spacing.14)-theme(spacing.12))]">
+      <div className="grid md:grid-cols-3 gap-6 h-[calc(100vh-theme(spacing.14)-theme(spacing.12))] non-printable">
         <div className="md:col-span-2">
           <Card className="h-full flex flex-col">
             <CardHeader>
@@ -556,7 +555,7 @@ function PaymentDialog({
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent>
+            <DialogContent className="non-printable">
                 <DialogHeader>
                     <DialogTitle>Payment</DialogTitle>
                     <DialogDescription>
@@ -615,18 +614,20 @@ const ReceiptDialog = React.forwardRef<HTMLDivElement, {
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className="sm:max-w-md non-printable">
                 <DialogHeader>
                     <DialogTitle>Sale Receipt</DialogTitle>
                     <DialogDescription>
                         Transaction completed successfully.
                     </DialogDescription>
                 </DialogHeader>
-                <ScrollArea className="h-96 w-full">
-                  <div className="p-4 pr-6">
-                      <Receipt sale={sale} ref={ref} />
-                  </div>
-                </ScrollArea>
+                <div className="printable-area">
+                  <ScrollArea className="h-96 w-full">
+                    <div className="p-4 pr-6">
+                        <Receipt sale={sale} ref={ref} />
+                    </div>
+                  </ScrollArea>
+                </div>
                 <DialogFooter className="pt-4 border-t">
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
                     <Button onClick={handlePrint}>

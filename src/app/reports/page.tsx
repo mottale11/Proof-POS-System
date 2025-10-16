@@ -29,7 +29,6 @@ import { addDays, format } from "date-fns";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Button } from "@/components/ui/button";
 import { Printer, Search } from "lucide-react";
-import { useReactToPrint } from "react-to-print";
 import { DailySummary } from "@/components/daily-summary";
 import { Input } from "@/components/ui/input";
 
@@ -44,6 +43,7 @@ export default function ReportsPage() {
     to: new Date(),
   });
   const [searchTerm, setSearchTerm] = useState("");
+  const summaryRef = useRef<HTMLDivElement>(null);
   
   const filteredSales = useMemo(() => {
     let sales = allSales;
@@ -124,14 +124,13 @@ export default function ReportsPage() {
     }
   };
 
-  const summaryRef = useRef<HTMLDivElement>(null);
-  const handlePrint = useReactToPrint({
-    content: () => summaryRef.current,
-  });
+  const handlePrint = () => {
+    window.print();
+  };
 
   return (
     <>
-      <div className="space-y-6">
+      <div className="space-y-6 non-printable">
         <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
           <h1 className="text-2xl font-bold font-headline">Sales Report</h1>
           <div className="flex gap-2 items-center">
@@ -283,7 +282,7 @@ export default function ReportsPage() {
             </CardContent>
         </Card>
       </div>
-      <div className="hidden">
+      <div className="printable-area">
         <DailySummary data={reportData} range={dateRange} ref={summaryRef} />
       </div>
     </>
