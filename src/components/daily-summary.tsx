@@ -1,12 +1,14 @@
+
 'use client';
 import React from 'react';
 import { Separator } from "@/components/ui/separator";
 import { DateRange } from 'react-day-picker';
 
 const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
-    amount
-);
+  `Ksh ${new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount)}`;
 
 type SummaryData = {
     totalSales: number;

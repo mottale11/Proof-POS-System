@@ -54,9 +54,9 @@ export const Receipt = React.forwardRef<HTMLDivElement, { sale: CompletedSale }>
               <span>{item.quantity}x</span>
               <div className="flex-1 ml-4">
                 <p>{item.product.name}</p>
-                <p className="text-xs text-muted-foreground">@ ${item.product.price.toFixed(2)}</p>
+                <p className="text-xs text-muted-foreground">@ Ksh {item.product.price.toFixed(2)}</p>
               </div>
-              <span className="text-right">${(item.product.price * item.quantity).toFixed(2)}</span>
+              <span className="text-right">Ksh {(item.product.price * item.quantity).toFixed(2)}</span>
             </div>
           ))}
         </div>
@@ -64,21 +64,21 @@ export const Receipt = React.forwardRef<HTMLDivElement, { sale: CompletedSale }>
         <div className="space-y-2">
           <div className="flex justify-between">
             <span className="text-muted-foreground">Subtotal</span>
-            <span>${sale.subtotal.toFixed(2)}</span>
+            <span>Ksh {sale.subtotal.toFixed(2)}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Discount</span>
-            <span>-${sale.discountAmount.toFixed(2)}</span>
+            <span>-Ksh {sale.discountAmount.toFixed(2)}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Tax</span>
-            <span>+${sale.taxedAmount.toFixed(2)}</span>
+            <span>+Ksh {sale.taxedAmount.toFixed(2)}</span>
           </div>
         </div>
         <Separator className="my-4 border-dashed" />
         <div className="flex justify-between font-bold text-lg">
           <span>TOTAL</span>
-          <span>${sale.total.toFixed(2)}</span>
+          <span>Ksh {sale.total.toFixed(2)}</span>
         </div>
         <Separator className="my-4" />
         <div className="space-y-2">
@@ -90,17 +90,17 @@ export const Receipt = React.forwardRef<HTMLDivElement, { sale: CompletedSale }>
                 <>
                     <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">Amount Tendered</span>
-                        <span>${sale.amountReceived?.toFixed(2)}</span>
+                        <span>Ksh {sale.amountReceived?.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">Change</span>
-                        <span>${sale.changeDue?.toFixed(2)}</span>
+                        <span>Ksh {sale.changeDue?.toFixed(2)}</span>
                     </div>
                 </>
             ) : (
                 <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Amount Paid</span>
-                    <span>${sale.total.toFixed(2)}</span>
+                    <span>Ksh {sale.total.toFixed(2)}</span>
                 </div>
             )}
         </div>

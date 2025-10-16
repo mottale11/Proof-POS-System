@@ -306,7 +306,7 @@ export default function InventoryPage() {
                     </TableCell>
                     <TableCell className="font-mono text-xs">{product.batchNumber}</TableCell>
                     <TableCell>{new Date(product.expiryDate).toLocaleDateString()}</TableCell>
-                    <TableCell className="text-right">${product.price.toFixed(2)}</TableCell>
+                    <TableCell className="text-right">Ksh {product.price.toFixed(2)}</TableCell>
                     <TableCell className="text-right">{product.quantity}</TableCell>
                     <TableCell className="text-right">
                       <Button variant="ghost" size="icon" onClick={() => openDialog(product)}>

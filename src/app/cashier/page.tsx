@@ -94,9 +94,16 @@ export default function SalesPage() {
   const barcodeInputRef = useRef<HTMLInputElement>(null);
   const [scannedBarcode, setScannedBarcode] = useState('');
   const [isManualSearch, setIsManualSearch] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
 
   const handlePrint = () => {
-    window.print();
+    setIsPrinting(true);
+    document.body.classList.add('printing');
+    setTimeout(() => {
+        window.print();
+        document.body.classList.remove('printing');
+        setIsPrinting(false);
+    }, 100);
   };
 
   useEffect(() => {
@@ -235,7 +242,7 @@ export default function SalesPage() {
     
     toast({
       title: "Sale Complete!",
-      description: `Total: $${total.toFixed(2)}. Paid with ${paymentMethod}.`,
+      description: `Total: Ksh ${total.toFixed(2)}. Paid with ${paymentMethod}.`,
     });
 
     // Reset for next sale
@@ -315,7 +322,7 @@ export default function SalesPage() {
                             {product.name}
                           </h3>
                           <p className="text-muted-foreground text-xs">
-                            ${product.price.toFixed(2)}
+                            Ksh {product.price.toFixed(2)}
                           </p>
                         </div>
                       </Card>
@@ -367,7 +374,7 @@ export default function SalesPage() {
                         {item.product.name}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        ${item.product.price.toFixed(2)}
+                        Ksh {item.product.price.toFixed(2)}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -409,7 +416,7 @@ export default function SalesPage() {
               <div className="w-full space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span>${subtotal.toFixed(2)}</span>
+                  <span>Ksh {subtotal.toFixed(2)}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-2">
@@ -432,18 +439,18 @@ export default function SalesPage() {
                 {discount > 0 && (
                   <div className="flex justify-between text-muted-foreground">
                     <span>Discount Amount</span>
-                    <span>-${discountAmount.toFixed(2)}</span>
+                    <span>-Ksh {discountAmount.toFixed(2)}</span>
                   </div>
                 )}
                 <div className="flex justify-between">
                   <span>Tax ({(TAX_RATE * 100).toFixed(0)}%)</span>
-                  <span>+${taxedAmount.toFixed(2)}</span>
+                  <span>+Ksh {taxedAmount.toFixed(2)}</span>
                 </div>
               </div>
               <Separator />
               <div className="w-full flex justify-between items-center text-lg font-bold">
                 <span>Total</span>
-                <span>${total.toFixed(2)}</span>
+                <span>Ksh {total.toFixed(2)}</span>
               </div>
               <Button
                 size="lg"
@@ -467,13 +474,21 @@ export default function SalesPage() {
         onCompleteSale={handleCompleteSale}
       />
 
-      <ReceiptDialog
-        isOpen={isReceiptOpen}
-        onOpenChange={setIsReceiptOpen}
-        sale={completedSale}
-        handlePrint={handlePrint}
-        ref={receiptRef}
-      />
+      {isPrinting && completedSale && (
+        <div className="printable-area">
+          <Receipt sale={completedSale} ref={receiptRef} />
+        </div>
+      )}
+
+      {!isPrinting && (
+        <ReceiptDialog
+            isOpen={isReceiptOpen}
+            onOpenChange={setIsReceiptOpen}
+            sale={completedSale}
+            handlePrint={handlePrint}
+            ref={receiptRef}
+        />
+      )}
     </>
   );
 }
@@ -559,7 +574,7 @@ function PaymentDialog({
                 <DialogHeader>
                     <DialogTitle>Payment</DialogTitle>
                     <DialogDescription>
-                        Select a payment method to complete the sale. Total: ${total.toFixed(2)}
+                        Select a payment method to complete the sale. Total: Ksh {total.toFixed(2)}
                     </DialogDescription>
                 </DialogHeader>
                 <Tabs defaultValue="card" className="w-full">
@@ -586,8 +601,8 @@ function PaymentDialog({
                            />
                         </div>
                         {amountReceived && <div className="text-sm">
-                            <p>Total: <span className="font-medium">${total.toFixed(2)}</span></p>
-                            <p>Change Due: <span className="font-medium text-primary">${changeDue.toFixed(2)}</span></p>
+                            <p>Total: <span className="font-medium">Ksh {total.toFixed(2)}</span></p>
+                            <p>Change Due: <span className="font-medium text-primary">Ksh {changeDue.toFixed(2)}</span></p>
                         </div>}
                         <Button size="lg" className="w-full" onClick={() => onCompleteSale('Cash')} disabled={!isCashPaymentValid}>
                             Complete Sale
@@ -621,7 +636,7 @@ const ReceiptDialog = React.forwardRef<HTMLDivElement, {
                         Transaction completed successfully.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="printable-area">
+                <div className="printable-area-container">
                   <ScrollArea className="h-96 w-full">
                     <div className="p-4 pr-6">
                         <Receipt sale={sale} ref={ref} />
