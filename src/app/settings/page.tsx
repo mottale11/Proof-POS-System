@@ -1,11 +1,16 @@
+'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
+import { useTheme } from "next-themes";
+import { Moon, Sun } from "lucide-react";
 
 export default function SettingsPage() {
+  const { setTheme, theme } = useTheme();
+
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold font-headline">Settings</h1>
@@ -55,18 +60,28 @@ export default function SettingsPage() {
             <Button className="w-full">Save Discount Settings</Button>
           </CardContent>
         </Card>
-
+        
         <Card>
           <CardHeader>
-            <CardTitle>System</CardTitle>
-            <CardDescription>General system settings.</CardDescription>
+            <CardTitle>Appearance</CardTitle>
+            <CardDescription>Customize the look and feel of the app.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-             <div className="flex items-center justify-between rounded-lg border p-4 shadow-sm">
-              <p className="text-sm font-medium">Dark Mode</p>
-              <Switch id="dark-mode" name="dark-mode" defaultChecked disabled />
+            <div className="space-y-2">
+              <Label>Theme</Label>
+              <p className="text-xs text-muted-foreground">Select a theme for the application.</p>
             </div>
-            <div className="pt-4 text-center text-xs text-muted-foreground">
+            <div className="grid grid-cols-2 gap-4">
+              <Button variant={theme === 'light' ? 'default' : 'outline'} onClick={() => setTheme('light')}>
+                <Sun className="mr-2 h-4 w-4" />
+                Light
+              </Button>
+              <Button variant={theme === 'dark' ? 'default' : 'outline'} onClick={() => setTheme('dark')}>
+                <Moon className="mr-2 h-4 w-4" />
+                Dark
+              </Button>
+            </div>
+             <div className="pt-4 text-center text-xs text-muted-foreground">
                 <p>Proof POS v1.0.0</p>
                 <p>Sophistication in every sale.</p>
             </div>
