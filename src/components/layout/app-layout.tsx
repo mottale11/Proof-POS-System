@@ -43,82 +43,60 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const firestore = useFirestore();
 
   useEffect(() => {
-    // Don't do anything until Firebase Auth has initialized
+    // 1. Wait for Firebase Auth to initialize
     if (isUserLoading) {
       return;
     }
 
-    // If there's no user, and we're not on the login page, redirect to login
+    // 2. If no user is logged in, redirect to the login page
     if (!user) {
       if (pathname !== '/login') {
         router.replace('/login');
       } else {
-        setIsRoleLoading(false); // On login page, we can stop loading role
+        // If we are already on the login page, we can stop loading.
+        setIsRoleLoading(false);
       }
       return;
     }
 
-    // If we have a user but haven't determined their role yet
-    let isMounted = true;
-    if (user && !userRole) {
+    // 3. If a user is logged in, fetch their role from Firestore
+    const fetchRoleAndRedirect = async () => {
       const userDocRef = doc(firestore, "users", user.uid);
-      const fetchRole = async () => {
-        setIsRoleLoading(true);
-        try {
-          const docSnap = await getDoc(userDocRef);
-          if (isMounted) {
-            if (docSnap.exists()) {
-              const role = docSnap.data()?.role;
-              setUserRole(role);
-              // Redirect if on a base or login page
-              if (pathname === '/' || pathname === '/login') {
-                if (role === 'Admin') {
-                  router.replace('/admin');
-                } else if (role === 'Cashier') {
-                  router.replace('/cashier');
-                } else {
-                  // Fallback for unrecognized role
-                  router.replace('/login'); 
-                }
-              }
-            } else {
-                 // If the doc doesn't exist yet (e.g., first login), we're not technically "loading" the role anymore.
-                 // The app will remain on the current page (likely the loading page), and this effect will re-run
-                 // once the login page's `setDoc` completes and triggers a state change.
-                setIsRoleLoading(false);
-            }
-          }
-        } catch (error) {
-          console.error("Error fetching user role:", error);
-          if (isMounted) {
-            router.replace('/login');
-          }
-        } finally {
-             if (isMounted) {
-                setIsRoleLoading(false);
-             }
-        }
-      };
-      
-      fetchRole();
-    } else if(user && userRole) {
-        // We have a user and a role, so we're not loading the role.
-        setIsRoleLoading(false);
-        // Added check to redirect if user is on the wrong page
-        if (pathname === '/' || pathname === '/login') {
-            if (userRole === 'Admin') {
-                router.replace('/admin');
-            } else if (userRole === 'Cashier') {
-                router.replace('/cashier');
-            }
-        }
-    }
-    
-    return () => {
-        isMounted = false;
-    }
+      try {
+        const docSnap = await getDoc(userDocRef);
+        if (docSnap.exists()) {
+          const role = docSnap.data()?.role;
+          setUserRole(role);
 
-  }, [user, isUserLoading, pathname, router, firestore, userRole]);
+          // 4. Redirect based on role
+          if (pathname === '/' || pathname === '/login') {
+            if (role === 'Admin') {
+              router.replace('/admin');
+            } else if (role === 'Cashier') {
+              router.replace('/cashier');
+            } else {
+              // Fallback for unrecognized role
+              router.replace('/login');
+            }
+          }
+        } else {
+          // If the user doc doesn't exist, they can't have a role.
+          // This can happen briefly on first login. Redirect to login to be safe.
+          if (pathname !== '/login') {
+             router.replace('/login');
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching user role:", error);
+        router.replace('/login');
+      } finally {
+        setIsRoleLoading(false);
+      }
+    };
+
+    fetchRoleAndRedirect();
+
+  }, [user, isUserLoading, pathname, router, firestore]);
 
 
   const handleLogout = async () => {
@@ -161,9 +139,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     );
   }
   
+  // Fallback check, primarily handled by useEffect
   if (!user) {
-    // This case is primarily handled by the useEffect, but this is a fallback UI.
-    return (
+      return (
       <div className="flex h-screen w-full items-center justify-center">
         <Loader2 className="h-10 w-10 animate-spin" />
         <p className="ml-4">Redirecting to login...</p>
