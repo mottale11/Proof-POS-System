@@ -284,7 +284,7 @@ export default function ReportsPage() {
         </Card>
       </div>
       <div className="hidden">
-        <DailySummary ref={summaryRef} data={reportData} range={dateRange} />
+        <DailySummary data={reportData} range={dateRange} ref={summaryRef} />
       </div>
     </>
   );

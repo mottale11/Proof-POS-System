@@ -15,16 +15,15 @@ type SummaryData = {
     transactionCount: number;
 }
 
-export class DailySummary extends React.PureComponent<{ data: SummaryData, range?: DateRange }> {
-  render() {
-    const { data, range } = this.props;
+export const DailySummary = React.forwardRef<HTMLDivElement, { data: SummaryData, range?: DateRange }>((props, ref) => {
+    const { data, range } = props;
 
     const formatDate = (date: Date | undefined) => {
         return date ? new Date(date).toLocaleDateString() : 'N/A';
     }
 
     return (
-      <div className="bg-white text-black font-mono text-sm p-8 max-w-2xl mx-auto shadow-lg rounded-lg border">
+      <div ref={ref} className="bg-white text-black font-mono text-sm p-8 max-w-2xl mx-auto shadow-lg rounded-lg border">
         <div className="text-center mb-6">
           <h1 className="text-2xl font-bold font-sans">Daily Sales Summary</h1>
           <p className="text-xs text-gray-600">Proof POS</p>
@@ -53,5 +52,5 @@ export class DailySummary extends React.PureComponent<{ data: SummaryData, range
         </div>
       </div>
     );
-  }
-}
+});
+DailySummary.displayName = 'DailySummary';
