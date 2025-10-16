@@ -27,82 +27,37 @@ import {
   SidebarInset,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
-import { useAuth, useUser } from "@/firebase";
 import { useEffect, useState } from "react";
-import { doc, getDoc } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
 import { Avatar, AvatarFallback } from "../ui/avatar";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user, isUserLoading } = useUser();
-  const auth = useAuth();
   const router = useRouter();
+  
   const [userRole, setUserRole] = useState<string | null>(null);
-  const [isRoleLoading, setIsRoleLoading] = useState(true);
-  const firestore = useFirestore();
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // 1. Wait for Firebase Auth to initialize
-    if (isUserLoading) {
-      return;
-    }
-
-    // 2. If no user is logged in, redirect to login page
-    if (!user) {
-      setIsRoleLoading(false);
+    const role = localStorage.getItem('user_role');
+    const email = localStorage.getItem('user_email');
+    
+    if (role && email) {
+      setUserRole(role);
+      setUserEmail(email);
+    } else {
       if (pathname !== '/login') {
         router.replace('/login');
       }
-      return;
     }
-
-    // 3. If a user is logged in, fetch their role from Firestore
-    const fetchUserRole = async () => {
-      try {
-        const userDocRef = doc(firestore, "users", user.uid);
-        const docSnap = await getDoc(userDocRef);
-        if (docSnap.exists()) {
-          const role = docSnap.data()?.role;
-          setUserRole(role);
-
-          // 4. Once role is fetched, perform redirection
-          const onLoginPage = pathname === '/login';
-          const onRootPage = pathname === '/';
-          
-          if (role === 'Admin' && (onLoginPage || onRootPage)) {
-            router.replace('/admin');
-          } else if (role === 'Cashier' && (onLoginPage || onRootPage)) {
-            router.replace('/cashier');
-          } else if (!role && !onLoginPage) {
-             router.replace('/login');
-          }
-
-        } else {
-          // No user document found in Firestore, treat as no role
-          setUserRole(null);
-          if (pathname !== '/login') {
-             router.replace('/login');
-          }
-        }
-      } catch (error) {
-        console.error("Error fetching user role:", error);
-        setUserRole(null);
-        if (pathname !== '/login') {
-            router.replace('/login');
-        }
-      } finally {
-        setIsRoleLoading(false);
-      }
-    };
-
-    fetchUserRole();
-
-  }, [user, isUserLoading, firestore]);
+    setIsLoading(false);
+  }, [pathname, router]);
 
   const handleLogout = async () => {
-    await auth.signOut();
+    localStorage.removeItem('user_role');
+    localStorage.removeItem('user_email');
     setUserRole(null);
+    setUserEmail(null);
     router.push('/login');
   };
 
@@ -110,7 +65,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     const segments = pathname.split('/').filter(Boolean);
     if (segments.length === 0) return 'Home';
     const lastSegment = segments[segments.length - 1];
-    // A simple way to avoid showing UUIDs or IDs in the title
     if (lastSegment.length > 20 && /[a-z]/.test(lastSegment) && /[0-9]/.test(lastSegment)) {
         const parentSegment = segments[segments.length - 2];
         return parentSegment.charAt(0).toUpperCase() + parentSegment.slice(1);
@@ -125,27 +79,21 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     { href: "/cashier", label: "Sales", icon: ShoppingCart },
   ];
 
-  // While auth or role is loading, show a full-screen loader
-  // UNLESS we are already on the login page (to avoid flicker)
-  const showLoadingScreen = (isUserLoading || isRoleLoading) && pathname !== '/login';
-
   if (pathname === '/login') {
     return <>{children}</>;
   }
 
-  if (showLoadingScreen) {
+  if (isLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />
-        <p className="ml-4">Authenticating...</p>
+        <p className="ml-4">Loading...</p>
       </div>
     );
   }
 
-  // After loading, if there's no user or role, they should have been redirected.
-  // This avoids rendering the layout for a split second before redirecting.
-  if (!user || !userRole) {
-    return (
+  if (!userRole) {
+     return (
         <div className="flex h-screen w-full items-center justify-center bg-background">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
             <p className="ml-4">Redirecting...</p>
@@ -183,15 +131,15 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter>
-            {user && (
+            {userEmail && (
                  <div className="flex items-center gap-3 p-2 rounded-md border border-sidebar-border bg-sidebar-accent">
                     <Avatar className="h-9 w-9">
                         <AvatarFallback className="bg-primary text-primary-foreground">
-                            {user.email?.charAt(0).toUpperCase()}
+                            {userEmail?.charAt(0).toUpperCase()}
                         </AvatarFallback>
                     </Avatar>
                     <div className="flex-1 overflow-hidden">
-                        <p className="text-sm font-medium truncate text-sidebar-foreground">{user.email}</p>
+                        <p className="text-sm font-medium truncate text-sidebar-foreground">{userEmail}</p>
                         <p className="text-xs text-sidebar-foreground/70 flex items-center gap-1">
                             {userRole === 'Admin' ? <Shield className="h-3 w-3" /> : <User className="h-3 w-3" />}
                             {userRole}

@@ -23,12 +23,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useToast } from '@/hooks/use-toast';
 import { Flame, Loader2 } from 'lucide-react';
-import { useAuth, useFirestore } from '@/firebase';
-import { FirebaseError } from 'firebase/app';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
 import {
   Select,
   SelectContent,
@@ -39,7 +34,7 @@ import {
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
+  password: z.string().min(1, 'Password is required.'),
   role: z.enum(['Admin', 'Cashier']),
 });
 
@@ -47,9 +42,6 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const router = useRouter();
-  const { toast } = useToast();
-  const auth = useAuth();
-  const firestore = useFirestore();
   const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<LoginFormValues>({
@@ -63,45 +55,15 @@ export default function LoginPage() {
 
   const onSubmit = async (values: LoginFormValues) => {
     setIsLoading(true);
-    try {
-        await signInWithEmailAndPassword(auth, values.email, values.password);
-        router.push('/');
-    } catch (error) {
-      if (error instanceof FirebaseError && (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential')) {
-        try {
-          const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-          const user = userCredential.user;
-          await setDoc(doc(firestore, "users", user.uid), {
-            email: user.email,
-            role: values.role,
-          });
-          toast({
-            title: `${values.role} Account Created`,
-            description: `Your ${values.role.toLowerCase()} account has been created successfully.`,
-          });
-          router.push('/');
-        } catch (creationError: any) {
-          console.error("Creation Error:", creationError);
-          toast({
-            variant: 'destructive',
-            title: 'Signup Failed',
-            description: creationError.message || "Could not create the account.",
-          });
-        }
-      } else {
-        console.error("Login Error:", error);
-        let description = 'An unexpected error occurred.';
-        if (error instanceof FirebaseError) {
-            description = `Failed to log in. Please check your credentials. (${error.code})`;
-        }
-        toast({
-          variant: 'destructive',
-          title: 'Login Failed',
-          description,
-        });
-      }
-    } finally {
-        setIsLoading(false);
+    // Simulate a successful login
+    localStorage.setItem('user_role', values.role);
+    localStorage.setItem('user_email', values.email);
+    
+    // Redirect based on role
+    if (values.role === 'Admin') {
+      router.push('/admin');
+    } else {
+      router.push('/cashier');
     }
   };
 
@@ -114,7 +76,7 @@ export default function LoginPage() {
             </div>
           <CardTitle className="text-2xl">Welcome to Proof POS</CardTitle>
           <CardDescription>
-            Enter your credentials to access your account.
+            Enter any details to sign in and test the application.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -128,6 +90,8 @@ export default function LoginPage() {
                     <FormLabel>Email</FormLabel>
                     <FormControl>
                       <Input
+                        id="email"
+                        name="email"
                         type="email"
                         placeholder="admin@example.com"
                         autoComplete="email"
@@ -145,7 +109,12 @@ export default function LoginPage() {
                   <FormItem>
                     <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="••••••••" autoComplete="current-password" {...field} />
+                      <Input
+                        id="password"
+                        name="password" 
+                        type="password" 
+                        placeholder="••••••••" 
+                        autoComplete="current-password" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -159,7 +128,7 @@ export default function LoginPage() {
                       <FormLabel>Role</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
-                          <SelectTrigger>
+                          <SelectTrigger id="role" name="role">
                             <SelectValue placeholder="Select a role" />
                           </SelectTrigger>
                         </FormControl>
