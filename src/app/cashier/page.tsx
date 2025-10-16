@@ -63,6 +63,7 @@ type CartItem = {
 };
 
 type CompletedSale = {
+    id: string;
     cart: CartItem[];
     subtotal: number;
     discountAmount: number;
@@ -207,6 +208,7 @@ export default function SalesPage() {
 
 
     const saleData: CompletedSale = {
+        id: `SALE-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
         cart,
         subtotal,
         discountAmount,
@@ -635,3 +637,4 @@ const ReceiptDialog = React.forwardRef<HTMLDivElement, {
     )
 });
 ReceiptDialog.displayName = "ReceiptDialog";
+
