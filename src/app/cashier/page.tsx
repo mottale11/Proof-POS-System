@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useMemo, useRef } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import Image from "next/image";
 import {
   PlusCircle,
@@ -13,7 +13,9 @@ import {
   UserCheck,
   Printer,
   Wallet,
-  Landmark
+  Landmark,
+  ScanLine,
+  Search
 } from "lucide-react";
 import { products as allProducts, type Product } from "@/lib/data";
 import { Button } from "@/components/ui/button";
@@ -87,6 +89,16 @@ export default function SalesPage() {
 
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
   const [amountReceived, setAmountReceived] = useState<string>("");
+  const barcodeInputRef = useRef<HTMLInputElement>(null);
+  const [scannedBarcode, setScannedBarcode] = useState('');
+  const [isManualSearch, setIsManualSearch] = useState(false);
+
+  useEffect(() => {
+    if (!isManualSearch && barcodeInputRef.current) {
+        barcodeInputRef.current.focus();
+    }
+  }, [isManualSearch]);
+
 
   const handlePrint = useReactToPrint({
     content: () => receiptRef.current,
@@ -157,10 +169,32 @@ export default function SalesPage() {
   }, [amountReceived, total]);
 
   const filteredProducts = useMemo(() => {
+    if (!isManualSearch) return [];
     return allProducts.filter((product) =>
       product.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
-  }, [searchTerm]);
+  }, [searchTerm, isManualSearch]);
+
+  const handleBarcodeScan = (barcode: string) => {
+    if (!barcode) return;
+
+    const product = allProducts.find(p => p.barcode === barcode);
+
+    if (product) {
+      addToCart(product);
+      toast({
+        title: "Item Added",
+        description: `${product.name} added to cart.`,
+      });
+    } else {
+      toast({
+        variant: "destructive",
+        title: "Product Not Found",
+        description: `No product found with barcode: ${barcode}`,
+      });
+    }
+    setScannedBarcode(''); // Clear the input after processing
+  }
 
   const handleCompleteSale = (paymentMethod: string) => {
     if (cart.length === 0) {
@@ -201,6 +235,7 @@ export default function SalesPage() {
     setDiscount(0);
     setIsAgeVerified(false);
     setAmountReceived("");
+    barcodeInputRef.current?.focus();
   };
 
   return (
@@ -209,43 +244,81 @@ export default function SalesPage() {
         <div className="md:col-span-2">
           <Card className="h-full flex flex-col">
             <CardHeader>
-              <Input
-                placeholder="Search products..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="max-w-sm"
-                id="product-search"
-                name="product-search"
-                autoComplete="off"
-              />
+               <div className="flex gap-2">
+                 <div className="flex-1 relative">
+                    <ScanLine className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                    <Input
+                        ref={barcodeInputRef}
+                        id="checkout-barcode-scanner"
+                        name="checkout-barcode-scanner"
+                        placeholder="Scan Barcode to Checkout..."
+                        value={scannedBarcode}
+                        onChange={(e) => setScannedBarcode(e.target.value)}
+                        onKeyDown={(e) => {
+                           if (e.key === 'Enter') {
+                             e.preventDefault();
+                             handleBarcodeScan(e.currentTarget.value);
+                           }
+                        }}
+                        onFocus={() => setIsManualSearch(false)}
+                        className="pl-10"
+                        autoComplete="off"
+                    />
+                 </div>
+                 <Button variant="outline" onClick={() => setIsManualSearch(prev => !prev)}>
+                   <Search className="mr-2 h-4 w-4" />
+                   Manual Search
+                 </Button>
+              </div>
+
             </CardHeader>
             <CardContent className="flex-1 overflow-auto p-4">
+              { isManualSearch && (
+                <Input
+                  placeholder="Search products..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="max-w-sm mb-4"
+                  id="product-search"
+                  name="product-search"
+                  autoComplete="off"
+                  autoFocus
+                />
+              )}
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                {filteredProducts.map((product) => (
-                  <Card
-                    key={product.id}
-                    className="overflow-hidden cursor-pointer hover:border-primary transition-colors group"
-                    onClick={() => addToCart(product)}
-                  >
-                    <div className="relative aspect-square w-full">
-                      <Image
-                        src={product.imageUrl}
-                        alt={product.name}
-                        fill
-                        className="object-cover group-hover:scale-105 transition-transform"
-                        data-ai-hint={product.imageHint}
-                      />
+                { isManualSearch ? (
+                    filteredProducts.map((product) => (
+                      <Card
+                        key={product.id}
+                        className="overflow-hidden cursor-pointer hover:border-primary transition-colors group"
+                        onClick={() => addToCart(product)}
+                      >
+                        <div className="relative aspect-square w-full">
+                          <Image
+                            src={product.imageUrl}
+                            alt={product.name}
+                            fill
+                            className="object-cover group-hover:scale-105 transition-transform"
+                            data-ai-hint={product.imageHint}
+                          />
+                        </div>
+                        <div className="p-3">
+                          <h3 className="font-semibold text-sm truncate">
+                            {product.name}
+                          </h3>
+                          <p className="text-muted-foreground text-xs">
+                            ${product.price.toFixed(2)}
+                          </p>
+                        </div>
+                      </Card>
+                    ))
+                ) : (
+                    <div className="col-span-full h-full flex flex-col items-center justify-center text-muted-foreground">
+                        <ScanLine className="h-16 w-16 mb-4" />
+                        <h2 className="text-lg font-semibold">Ready to Scan</h2>
+                        <p>Scan a product's barcode to add it to the cart.</p>
                     </div>
-                    <div className="p-3">
-                      <h3 className="font-semibold text-sm truncate">
-                        {product.name}
-                      </h3>
-                      <p className="text-muted-foreground text-xs">
-                        ${product.price.toFixed(2)}
-                      </p>
-                    </div>
-                  </Card>
-                ))}
+                )}
               </div>
             </CardContent>
           </Card>
@@ -552,3 +625,5 @@ const ReceiptDialog = React.forwardRef<HTMLDivElement, {
     )
 });
 ReceiptDialog.displayName = "ReceiptDialog";
+
+    

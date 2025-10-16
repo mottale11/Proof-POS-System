@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   Table,
   TableBody,
@@ -35,7 +35,7 @@ import { z } from "zod";
 import Image from "next/image";
 import { products as initialProducts, type Product } from "@/lib/data";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
-import { Pencil, PlusCircle, Bot, Loader2, Lightbulb, AlertTriangle } from "lucide-react";
+import { Pencil, PlusCircle, Bot, Loader2, Lightbulb, AlertTriangle, ScanLine } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { checkStockVariance } from "@/ai/flows/intelligent-stock-alerts";
 import { Card, CardContent } from "@/components/ui/card";
@@ -44,6 +44,7 @@ import { Badge } from "@/components/ui/badge";
 const productSchema = z.object({
   id: z.string().optional(),
   name: z.string().min(1, "Name is required"),
+  barcode: z.string().min(1, "Barcode is required"),
   category: z.string().min(1, "Category is required"),
   price: z.coerce.number().min(0, "Price must be positive"),
   quantity: z.coerce.number().int().min(0, "Quantity must be a non-negative integer"),
@@ -59,11 +60,14 @@ export default function InventoryPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const { toast } = useToast();
+  const [scannedBarcode, setScannedBarcode] = useState('');
+  const barcodeInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
     defaultValues: {
       name: "",
+      barcode: "",
       category: "",
       price: 0,
       quantity: 0,
@@ -73,13 +77,20 @@ export default function InventoryPage() {
     },
   });
 
-  const openDialog = (product: Product | null) => {
+  useEffect(() => {
+    if (barcodeInputRef.current) {
+        barcodeInputRef.current.focus();
+    }
+  }, []);
+
+  const openDialog = (product: Product | null, barcode?: string) => {
     setEditingProduct(product);
     if (product) {
       form.reset(product);
     } else {
       form.reset({
         name: "",
+        barcode: barcode || "",
         category: "",
         price: 0,
         quantity: 0,
@@ -108,12 +119,59 @@ export default function InventoryPage() {
     }
     setIsDialogOpen(false);
     setEditingProduct(null);
+    setScannedBarcode('');
+    barcodeInputRef.current?.focus();
   };
+
+  const handleBarcodeScan = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        const barcode = e.currentTarget.value;
+        if (!barcode) return;
+
+        const existingProduct = products.find(p => p.barcode === barcode);
+
+        if (existingProduct) {
+            toast({
+                title: "Product Found",
+                description: `${existingProduct.name} is already in the inventory.`,
+            });
+            // Optional: highlight the row
+            const row = document.getElementById(`product-row-${existingProduct.id}`);
+            row?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            row?.classList.add('animate-pulse', 'bg-primary/20');
+            setTimeout(() => row?.classList.remove('animate-pulse', 'bg-primary/20'), 3000);
+
+        } else {
+            toast({
+                title: "New Barcode Scanned",
+                description: `Add details for new product with barcode: ${barcode}`,
+            });
+            openDialog(null, barcode);
+        }
+        setScannedBarcode(''); // Clear the input after processing
+    }
+  };
+
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold font-headline">Inventory Management</h1>
+      <div className="flex justify-between items-center gap-4">
+        <h1 className="text-2xl font-bold font-headline">Inventory</h1>
+        <div className="flex-1 max-w-sm relative">
+          <ScanLine className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+          <Input 
+            ref={barcodeInputRef}
+            id="barcode-scanner"
+            name="barcode-scanner"
+            placeholder="Scan Barcode to Add/Find..."
+            value={scannedBarcode}
+            onChange={(e) => setScannedBarcode(e.target.value)}
+            onKeyDown={handleBarcodeScan}
+            className="pl-10"
+            autoComplete="off"
+          />
+        </div>
         <div className="flex gap-2">
             <ReorderSuggestions products={products} />
             <StockAlert />
@@ -129,6 +187,13 @@ export default function InventoryPage() {
                 </DialogHeader>
                 <Form {...form}>
                   <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+                    <FormField control={form.control} name="barcode" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Barcode</FormLabel>
+                        <FormControl><Input {...field} autoComplete="off" /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
                     <FormField control={form.control} name="name" render={({ field }) => (
                       <FormItem>
                         <FormLabel>Product Name</FormLabel>
@@ -199,6 +264,7 @@ export default function InventoryPage() {
                 <TableRow>
                   <TableHead className="w-[80px] hidden sm:table-cell">Image</TableHead>
                   <TableHead>Name</TableHead>
+                  <TableHead>Barcode</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Batch #</TableHead>
                   <TableHead>Expiry</TableHead>
@@ -209,7 +275,7 @@ export default function InventoryPage() {
               </TableHeader>
               <TableBody>
                 {products.map((product) => (
-                  <TableRow key={product.id} className={product.quantity <= product.lowStockThreshold ? 'bg-destructive/10' : ''}>
+                  <TableRow id={`product-row-${product.id}`} key={product.id} className={`transition-colors ${product.quantity <= product.lowStockThreshold ? 'bg-destructive/10' : ''}`}>
                     <TableCell className="hidden sm:table-cell">
                       <Image
                         src={product.imageUrl}
@@ -221,6 +287,7 @@ export default function InventoryPage() {
                       />
                     </TableCell>
                     <TableCell className="font-medium">{product.name}</TableCell>
+                    <TableCell className="font-mono text-xs">{product.barcode}</TableCell>
                     <TableCell>
                       {product.quantity <= product.lowStockThreshold ? (
                         <Badge variant="destructive">
@@ -313,9 +380,9 @@ function StockAlert() {
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
-          <Input placeholder="Product Name" value={productName} onChange={(e) => setProductName(e.target.value)} autoComplete="product-name" />
-          <Input placeholder="Expected Quantity (from system)" type="number" value={expectedQuantity} onChange={(e) => setExpectedQuantity(e.target.value)} />
-          <Input placeholder="Actual (Counted) Quantity" type="number" value={actualQuantity} onChange={(e) => setActualQuantity(e.target.value)} />
+          <Input name="productName" id="productName" placeholder="Product Name" value={productName} onChange={(e) => setProductName(e.target.value)} autoComplete="product-name" />
+          <Input name="expectedQuantity" id="expectedQuantity" placeholder="Expected Quantity (from system)" type="number" value={expectedQuantity} onChange={(e) => setExpectedQuantity(e.target.value)} />
+          <Input name="actualQuantity" id="actualQuantity" placeholder="Actual (Counted) Quantity" type="number" value={actualQuantity} onChange={(e) => setActualQuantity(e.target.value)} />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
@@ -408,3 +475,5 @@ function ReorderSuggestions({ products }: { products: Product[]}) {
     </Dialog>
   );
 }
+
+    
