@@ -19,6 +19,7 @@ type CartItem = {
 };
 
 type CompletedSale = {
+    id: string;
     cart: CartItem[];
     subtotal: number;
     discountAmount: number;
@@ -39,6 +40,7 @@ export const Receipt = React.forwardRef<HTMLDivElement, { sale: CompletedSale }>
           <p className="text-xs text-muted-foreground">Sophistication in every sale.</p>
           <p className="text-xs text-muted-foreground">{sale.date}</p>
           <p className="text-xs text-muted-foreground">Cashier: {sale.cashierName}</p>
+          <p className="text-xs text-muted-foreground">Receipt No: {sale.id}</p>
         </div>
         <Separator className="my-4" />
         <div>
