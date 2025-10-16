@@ -129,7 +129,10 @@ export default function InventoryPage() {
         const barcode = e.currentTarget.value;
         if (!barcode) return;
 
-        const existingProduct = products.find(p => p.barcode === barcode);
+        let existingProduct = products.find(p => p.barcode === barcode);
+        if (!existingProduct) {
+            existingProduct = products.find(p => p.barcode.endsWith(barcode));
+        }
 
         if (existingProduct) {
             toast({
@@ -184,6 +187,9 @@ export default function InventoryPage() {
               <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
                   <DialogTitle>{editingProduct ? 'Edit Product' : 'Add New Product'}</DialogTitle>
+                  <DialogDescription>
+                    {editingProduct ? 'Update the details for this product.' : 'Add the details for the newly scanned product.'}
+                  </DialogDescription>
                 </DialogHeader>
                 <Form {...form}>
                   <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
@@ -475,5 +481,7 @@ function ReorderSuggestions({ products }: { products: Product[]}) {
     </Dialog>
   );
 }
+
+    
 
     

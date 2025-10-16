@@ -178,7 +178,10 @@ export default function SalesPage() {
   const handleBarcodeScan = (barcode: string) => {
     if (!barcode) return;
 
-    const product = allProducts.find(p => p.barcode === barcode);
+    let product = allProducts.find(p => p.barcode === barcode);
+    if (!product) {
+        product = allProducts.find(p => p.barcode.endsWith(barcode));
+    }
 
     if (product) {
       addToCart(product);
@@ -331,7 +334,7 @@ export default function SalesPage() {
                 <CardTitle>Current Sale</CardTitle>
                 <AgeVerificationDialog
                   onVerify={() => setIsAgeVerified(true)}
-                  isVerified={isAgeVerified}
+                  isVerified={isVerified}
                 />
               </div>
             </CardHeader>
@@ -625,5 +628,7 @@ const ReceiptDialog = React.forwardRef<HTMLDivElement, {
     )
 });
 ReceiptDialog.displayName = "ReceiptDialog";
+
+    
 
     
