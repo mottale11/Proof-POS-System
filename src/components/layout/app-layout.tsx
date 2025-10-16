@@ -160,17 +160,16 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-
-  // If after all loading, we still have no user, redirect to login.
+  
   if (!user) {
-      // This should be rare due to the checks above, but as a fallback.
-      router.replace('/login');
-      return (
-        <div className="flex h-screen w-full items-center justify-center">
-          <Loader2 className="h-10 w-10 animate-spin" />
-          <p className="ml-4">Redirecting to login...</p>
-        </div>
-      );
+    // This case is primarily handled by the useEffect, but this is a fallback UI.
+    // No router calls should happen here.
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        <Loader2 className="h-10 w-10 animate-spin" />
+        <p className="ml-4">Redirecting to login...</p>
+      </div>
+    );
   }
 
 
