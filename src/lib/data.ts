@@ -66,7 +66,7 @@ fiveDaysAgo.setDate(today.getDate() - 5);
 
 export const sales: Sale[] = [
   {
-    id: "SALE001",
+    id: "A123456",
     cashierId: "2",
     cashierName: "cashier1",
     date: today.toISOString(),
@@ -80,7 +80,7 @@ export const sales: Sale[] = [
     total: 156.49,
   },
   {
-    id: "SALE002",
+    id: "B789012",
     cashierId: "2",
     cashierName: "cashier1",
     date: today.toISOString(),
@@ -93,7 +93,7 @@ export const sales: Sale[] = [
     total: 81.00,
   },
   {
-    id: "SALE003",
+    id: "C345678",
     cashierId: "1",
     cashierName: "admin",
     date: yesterday.toISOString(),
@@ -107,7 +107,7 @@ export const sales: Sale[] = [
     total: 66.96,
   },
    {
-    id: "SALE004",
+    id: "D901234",
     cashierId: "2",
     cashierName: "cashier1",
     date: threeDaysAgo.toISOString(),
@@ -120,7 +120,7 @@ export const sales: Sale[] = [
     total: 86.40,
   },
   {
-    id: "SALE005",
+    id: "E567890",
     cashierId: "1",
     cashierName: "admin",
     date: fiveDaysAgo.toISOString(),

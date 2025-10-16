@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useMemo, useState, useRef } from "react";
@@ -27,9 +28,10 @@ import { DateRange } from "react-day-picker";
 import { addDays, format } from "date-fns";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Button } from "@/components/ui/button";
-import { Printer } from "lucide-react";
+import { Printer, Search } from "lucide-react";
 import { useReactToPrint } from "react-to-print";
 import { DailySummary } from "@/components/daily-summary";
+import { Input } from "@/components/ui/input";
 
 const formatCurrency = (amount: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
@@ -41,14 +43,37 @@ export default function ReportsPage() {
     from: addDays(new Date(), -7),
     to: new Date(),
   });
+  const [searchTerm, setSearchTerm] = useState("");
   
   const filteredSales = useMemo(() => {
-    if (!dateRange || !dateRange.from || !dateRange.to) return allSales;
-    return allSales.filter(sale => {
-      const saleDate = new Date(sale.date);
-      return saleDate >= dateRange.from! && saleDate <= dateRange.to!;
-    });
-  }, [dateRange]);
+    let sales = allSales;
+    
+    // Filter by date range
+    if (dateRange && dateRange.from && dateRange.to) {
+      sales = sales.filter(sale => {
+        const saleDate = new Date(sale.date);
+        // Set hours to 0 to compare dates only
+        const fromDate = new Date(dateRange.from!);
+        fromDate.setHours(0,0,0,0);
+        const toDate = new Date(dateRange.to!);
+        toDate.setHours(23,59,59,999);
+        return saleDate >= fromDate && saleDate <= toDate;
+      });
+    }
+
+    // Filter by search term
+    if (searchTerm) {
+      const lowercasedTerm = searchTerm.toLowerCase();
+      sales = sales.filter(sale => 
+        sale.id.toLowerCase().includes(lowercasedTerm) ||
+        sale.cashierName.toLowerCase().includes(lowercasedTerm) ||
+        new Date(sale.date).toLocaleString().toLowerCase().includes(lowercasedTerm) ||
+        sale.items.some(item => item.productName.toLowerCase().includes(lowercasedTerm))
+      );
+    }
+
+    return sales;
+  }, [dateRange, searchTerm]);
 
   const reportData = useMemo(() => {
     return filteredSales.reduce(
@@ -207,8 +232,21 @@ export default function ReportsPage() {
         
         <Card>
             <CardHeader>
-            <CardTitle>All Transactions</CardTitle>
-            <CardDescription>A list of all sales transactions for the selected period.</CardDescription>
+                <div className="flex justify-between items-center">
+                    <div>
+                        <CardTitle>All Transactions</CardTitle>
+                        <CardDescription>A list of all sales transactions for the selected period.</CardDescription>
+                    </div>
+                    <div className="w-full max-w-xs relative">
+                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                         <Input
+                           placeholder="Search by ID, cashier, product..."
+                           value={searchTerm}
+                           onChange={(e) => setSearchTerm(e.target.value)}
+                           className="pl-10"
+                         />
+                    </div>
+                </div>
             </CardHeader>
             <CardContent>
             <div className="overflow-auto max-h-[400px]">
@@ -225,7 +263,7 @@ export default function ReportsPage() {
                 <TableBody>
                     {filteredSales.map((sale) => (
                     <TableRow key={sale.id}>
-                        <TableCell className="font-medium">{sale.id}</TableCell>
+                        <TableCell className="font-mono text-xs">{sale.id}</TableCell>
                         <TableCell>{new Date(sale.date).toLocaleString()}</TableCell>
                         <TableCell>{sale.cashierName}</TableCell>
                         <TableCell className="text-xs">{sale.items.map(i => i.productName).join(', ')}</TableCell>
@@ -235,7 +273,7 @@ export default function ReportsPage() {
                     {filteredSales.length === 0 && (
                         <TableRow>
                         <TableCell colSpan={5} className="h-24 text-center">
-                            No sales in this period.
+                            No sales found for the current filter.
                         </TableCell>
                         </TableRow>
                     )}

@@ -206,9 +206,11 @@ export default function SalesPage() {
     const cashierId = localStorage.getItem('user_id') || '0';
     const cashierName = localStorage.getItem('user_name') || 'Unknown';
 
+    // Generate a 7-character sale ID: 1 letter + 6 numbers
+    const saleId = `${String.fromCharCode(65 + Math.floor(Math.random() * 26))}${String(Math.floor(100000 + Math.random() * 900000))}`;
 
     const saleData: CompletedSale = {
-        id: `SALE-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+        id: saleId,
         cart,
         subtotal,
         discountAmount,
@@ -637,4 +639,3 @@ const ReceiptDialog = React.forwardRef<HTMLDivElement, {
     )
 });
 ReceiptDialog.displayName = "ReceiptDialog";
-
