@@ -125,8 +125,11 @@ export default function ReportsPage() {
   };
 
   const summaryRef = useRef<HTMLDivElement>(null);
-  const handlePrint = useReactToPrint({
-      content: () => summaryRef.current
+  const printTriggerRef = useRef<HTMLButtonElement>(null);
+
+  useReactToPrint({
+      content: () => summaryRef.current,
+      trigger: () => printTriggerRef.current,
   });
 
   return (
@@ -136,7 +139,7 @@ export default function ReportsPage() {
           <h1 className="text-2xl font-bold font-headline">Sales Report</h1>
           <div className="flex gap-2 items-center">
             <DateRangePicker dateRange={dateRange} onDateChange={setDateRange} />
-            <Button onClick={handlePrint} variant="outline">
+            <Button ref={printTriggerRef} variant="outline">
                 <Printer className="mr-2 h-4 w-4" />
                 Print Daily Summary
             </Button>
