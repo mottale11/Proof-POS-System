@@ -33,37 +33,58 @@ import {
 } from '@/components/ui/select';
 
 const loginSchema = z.object({
-  email: z.string().email('Invalid email address'),
+  username: z.string().min(1, 'Username is required'),
   password: z.string().min(1, 'Password is required.'),
   role: z.enum(['Admin', 'Cashier']),
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
+// Mock users for login simulation
+const mockUsers = [
+    { id: '1', username: 'admin', role: 'Admin', password: 'password' },
+    { id: '2', username: 'cashier1', role: 'Cashier', password: 'password' },
+];
+
 export default function LoginPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: 'mosesmwai100@gmail.com',
-      password: 'Moses21',
+      username: 'admin',
+      password: 'password',
       role: 'Admin',
     },
   });
 
   const onSubmit = async (values: LoginFormValues) => {
     setIsLoading(true);
-    // Simulate a successful login
-    localStorage.setItem('user_role', values.role);
-    localStorage.setItem('user_email', values.email);
+    setError(null);
     
-    // Redirect based on role
-    if (values.role === 'Admin') {
-      router.push('/admin');
+    // Simulate a successful login
+    const user = mockUsers.find(
+      (u) =>
+        u.username === values.username &&
+        u.role === values.role
+    );
+
+    if (user) {
+        localStorage.setItem('user_role', user.role);
+        localStorage.setItem('user_name', user.username);
+        localStorage.setItem('user_id', user.id);
+        
+        // Redirect based on role
+        if (user.role === 'Admin') {
+          router.push('/admin');
+        } else {
+          router.push('/cashier');
+        }
     } else {
-      router.push('/cashier');
+        setError('Invalid username or role for this password.');
+        setIsLoading(false);
     }
   };
 
@@ -76,7 +97,7 @@ export default function LoginPage() {
             </div>
           <CardTitle className="text-2xl">Welcome to Proof POS</CardTitle>
           <CardDescription>
-            Enter any details to sign in and test the application.
+            Enter your details to sign in.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -84,17 +105,17 @@ export default function LoginPage() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormField
                 control={form.control}
-                name="email"
+                name="username"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
+                    <FormLabel>Username</FormLabel>
                     <FormControl>
                       <Input
-                        id="email"
-                        name="email"
-                        type="email"
-                        placeholder="admin@example.com"
-                        autoComplete="email"
+                        id="username"
+                        name="username"
+                        type="text"
+                        placeholder="e.g. admin"
+                        autoComplete="username"
                         {...field}
                       />
                     </FormControl>
@@ -141,6 +162,7 @@ export default function LoginPage() {
                     </FormItem>
                   )}
                 />
+              {error && <p className="text-sm font-medium text-destructive">{error}</p>}
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

@@ -72,6 +72,8 @@ type CompletedSale = {
     paymentMethod: string;
     amountReceived?: number;
     changeDue?: number;
+    cashierId: string;
+    cashierName: string;
 }
 
 const TAX_RATE = 0.08; // 8%
@@ -200,6 +202,10 @@ export default function SalesPage() {
       return;
     }
 
+    const cashierId = localStorage.getItem('user_id') || '0';
+    const cashierName = localStorage.getItem('user_name') || 'Unknown';
+
+
     const saleData: CompletedSale = {
         cart,
         subtotal,
@@ -208,6 +214,8 @@ export default function SalesPage() {
         total,
         date: new Date().toLocaleString(),
         paymentMethod,
+        cashierId,
+        cashierName,
     };
     
     if (paymentMethod === 'Cash') {
@@ -438,7 +446,7 @@ export default function SalesPage() {
                 size="lg"
                 className="w-full"
                 onClick={() => setIsPaymentDialogOpen(true)}
-                disabled={!isAgeVerified || cart.length === 0}
+                disabled={cart.some(item => item.product.category !== 'Beer' && item.product.category !== 'Wine' && item.product.category !== 'Spirits') && cart.length > 0 ? false : !isAgeVerified || cart.length === 0}
               >
                 Proceed to Payment
               </Button>

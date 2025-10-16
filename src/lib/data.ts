@@ -20,7 +20,7 @@ const productDetails = [
   { id: 'PROD002', name: 'Craft IPA', barcode: '793573197028', category: 'Beer', price: 8.50, quantity: 48, lowStockThreshold: 24, batchNumber: 'B02C', expiryDate: '2025-06-30' },
   { id: 'PROD003', name: 'Cabernet Sauvignon', barcode: '085000015299', category: 'Wine', price: 25.00, quantity: 8, lowStockThreshold: 12, batchNumber: 'B03W', expiryDate: '2027-08-15' },
   { id: 'PROD004', name: 'Premium Vodka', barcode: '086000011234', category: 'Vodka', price: 35.00, quantity: 40, lowStockThreshold: 15, batchNumber: 'B04V', expiryDate: '2030-01-01' },
-  { id: 'PROD005', name: 'London Dry Gin', barcode: '7290000306356', category: 'Gin', price: 32.00, quantity: 35, lowStockThreshold: 15, batchNumber: 'B05G', expiryDate: '2029-05-20' },
+  { id: 'PROD005', name: 'London Dry Gin', barcode: '7290000306356', category: 'Gin', price: 32.00, quantity: 3, lowStockThreshold: 15, batchNumber: 'B05G', expiryDate: '2029-05-20' },
   { id: 'PROD006', name: 'Aged Tequila', barcode: '602573216824', category: 'Tequila', price: 45.00, quantity: 5, lowStockThreshold: 10, batchNumber: 'B06T', expiryDate: '2032-03-10' },
   { id: 'PROD007', name: 'Spiced Rum', barcode: '087000010419', category: 'Rum', price: 28.00, quantity: 50, lowStockThreshold: 20, batchNumber: 'B07R', expiryDate: '2026-11-01' },
   { id: 'PROD008', name: 'Sake Junmai', barcode: '842345100115', category: 'Sake', price: 22.00, quantity: 15, lowStockThreshold: 10, batchNumber: 'B08S', expiryDate: '2025-09-01' },
@@ -45,6 +45,8 @@ export type SaleItem = {
 
 export type Sale = {
   id: string;
+  cashierId: string;
+  cashierName: string;
   items: SaleItem[];
   subtotal: number;
   discount: number;
@@ -54,11 +56,19 @@ export type Sale = {
 };
 
 const today = new Date();
-const yesterday = new Date(new Date().setDate(today.getDate() - 1));
+const yesterday = new Date();
+yesterday.setDate(today.getDate() - 1);
+const threeDaysAgo = new Date();
+threeDaysAgo.setDate(today.getDate() - 3);
+const fiveDaysAgo = new Date();
+fiveDaysAgo.setDate(today.getDate() - 5);
+
 
 export const sales: Sale[] = [
   {
     id: "SALE001",
+    cashierId: "2",
+    cashierName: "cashier1",
     date: today.toISOString(),
     items: [
       { productId: "PROD001", productName: "Vintage Bourbon", quantity: 2, price: 55.00 },
@@ -71,6 +81,8 @@ export const sales: Sale[] = [
   },
   {
     id: "SALE002",
+    cashierId: "2",
+    cashierName: "cashier1",
     date: today.toISOString(),
     items: [
       { productId: "PROD003", productName: "Cabernet Sauvignon", quantity: 3, price: 25.00 },
@@ -82,6 +94,8 @@ export const sales: Sale[] = [
   },
   {
     id: "SALE003",
+    cashierId: "1",
+    cashierName: "admin",
     date: yesterday.toISOString(),
     items: [
       { productId: "PROD004", productName: "Premium Vodka", quantity: 1, price: 35.00 },
@@ -92,6 +106,31 @@ export const sales: Sale[] = [
     tax: 4.96,
     total: 66.96,
   },
+   {
+    id: "SALE004",
+    cashierId: "2",
+    cashierName: "cashier1",
+    date: threeDaysAgo.toISOString(),
+    items: [
+      { productId: "PROD006", productName: "Aged Tequila", quantity: 2, price: 45.00 },
+    ],
+    subtotal: 90.00,
+    discount: 10.00,
+    tax: 6.40,
+    total: 86.40,
+  },
+  {
+    id: "SALE005",
+    cashierId: "1",
+    cashierName: "admin",
+    date: fiveDaysAgo.toISOString(),
+    items: [
+      { productId: "PROD007", productName: "Spiced Rum", quantity: 4, price: 28.00 },
+      { productId: "PROD008", productName: "Sake Junmai", quantity: 2, price: 22.00 },
+    ],
+    subtotal: 156.00,
+    discount: 0,
+    tax: 12.48,
+    total: 168.48,
+  }
 ];
-
-    

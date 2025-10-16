@@ -28,6 +28,7 @@ type CompletedSale = {
     paymentMethod: string;
     amountReceived?: number;
     changeDue?: number;
+    cashierName: string;
 }
 
 export class Receipt extends React.PureComponent<{ sale: CompletedSale }> {
@@ -39,6 +40,7 @@ export class Receipt extends React.PureComponent<{ sale: CompletedSale }> {
           <h1 className="text-xl font-bold font-sans">Proof POS</h1>
           <p className="text-xs text-muted-foreground">Sophistication in every sale.</p>
           <p className="text-xs text-muted-foreground">{sale.date}</p>
+          <p className="text-xs text-muted-foreground">Cashier: {sale.cashierName}</p>
         </div>
         <Separator className="my-4" />
         <div>

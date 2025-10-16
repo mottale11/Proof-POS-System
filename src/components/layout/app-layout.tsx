@@ -35,16 +35,16 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   
   const [userRole, setUserRole] = useState<string | null>(null);
-  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [userName, setUserName] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const role = localStorage.getItem('user_role');
-    const email = localStorage.getItem('user_email');
+    const name = localStorage.getItem('user_name');
     
-    if (role && email) {
+    if (role && name) {
       setUserRole(role);
-      setUserEmail(email);
+      setUserName(name);
     } else {
       if (pathname !== '/login') {
         router.replace('/login');
@@ -55,9 +55,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   const handleLogout = async () => {
     localStorage.removeItem('user_role');
-    localStorage.removeItem('user_email');
+    localStorage.removeItem('user_name');
+    localStorage.removeItem('user_id');
     setUserRole(null);
-    setUserEmail(null);
+    setUserName(null);
     router.push('/login');
   };
 
@@ -131,15 +132,15 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter>
-            {userEmail && (
+            {userName && (
                  <div className="flex items-center gap-3 p-2 rounded-md border border-sidebar-border bg-sidebar-accent">
                     <Avatar className="h-9 w-9">
                         <AvatarFallback className="bg-primary text-primary-foreground">
-                            {userEmail?.charAt(0).toUpperCase()}
+                            {userName?.charAt(0).toUpperCase()}
                         </AvatarFallback>
                     </Avatar>
                     <div className="flex-1 overflow-hidden">
-                        <p className="text-sm font-medium truncate text-sidebar-foreground">{userEmail}</p>
+                        <p className="text-sm font-medium truncate text-sidebar-foreground">{userName}</p>
                         <p className="text-xs text-sidebar-foreground/70 flex items-center gap-1">
                             {userRole === 'Admin' ? <Shield className="h-3 w-3" /> : <User className="h-3 w-3" />}
                             {userRole}

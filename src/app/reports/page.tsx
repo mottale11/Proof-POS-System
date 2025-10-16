@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import React, { useMemo, useState, useRef } from "react";
 import {
   Card,
   CardContent,
@@ -21,8 +21,15 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { Bar, BarChart, CartesianGrid, Legend, XAxis, YAxis } from "recharts";
-import { sales } from "@/lib/data";
+import { Bar, BarChart, CartesianGrid, Legend, XAxis, YAxis, Pie, PieChart, Cell } from "recharts";
+import { sales as allSales, products as allProducts } from "@/lib/data";
+import { DateRange } from "react-day-picker";
+import { addDays, format } from "date-fns";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { Button } from "@/components/ui/button";
+import { Printer } from "lucide-react";
+import { useReactToPrint } from "react-to-print";
+import { DailySummary } from "@/components/daily-summary";
 
 const formatCurrency = (amount: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
@@ -30,27 +37,34 @@ const formatCurrency = (amount: number) =>
   );
 
 export default function ReportsPage() {
-  const today = new Date().toISOString().split("T")[0];
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+    from: addDays(new Date(), -7),
+    to: new Date(),
+  });
   
-  const dailySales = useMemo(() => {
-    return sales.filter(sale => sale.date.startsWith(today));
-  }, [today]);
+  const filteredSales = useMemo(() => {
+    if (!dateRange || !dateRange.from || !dateRange.to) return allSales;
+    return allSales.filter(sale => {
+      const saleDate = new Date(sale.date);
+      return saleDate >= dateRange.from! && saleDate <= dateRange.to!;
+    });
+  }, [dateRange]);
 
   const reportData = useMemo(() => {
-    return dailySales.reduce(
+    return filteredSales.reduce(
       (acc, sale) => {
         acc.totalSales += sale.total;
         acc.totalTax += sale.tax;
         acc.totalDiscounts += sale.discount;
         return acc;
       },
-      { totalSales: 0, totalTax: 0, totalDiscounts: 0, transactionCount: dailySales.length }
+      { totalSales: 0, totalTax: 0, totalDiscounts: 0, transactionCount: filteredSales.length }
     );
-  }, [dailySales]);
+  }, [filteredSales]);
 
   const salesByItem = useMemo(() => {
     const itemMap = new Map<string, { name: string; quantity: number; revenue: number }>();
-    dailySales.forEach(sale => {
+    filteredSales.forEach(sale => {
       sale.items.forEach(item => {
         const existing = itemMap.get(item.productId);
         if (existing) {
@@ -66,119 +80,174 @@ export default function ReportsPage() {
       });
     });
     return Array.from(itemMap.values()).sort((a,b) => b.revenue - a.revenue);
-  }, [dailySales]);
+  }, [filteredSales]);
+
+  const lowStockProducts = useMemo(() => {
+    return allProducts
+        .filter(p => p.quantity <= p.lowStockThreshold)
+        .sort((a,b) => a.quantity - b.quantity);
+  }, []);
 
   const chartConfig = {
     revenue: {
       label: "Revenue",
       color: "hsl(var(--primary))",
     },
+    quantity: {
+        label: "Quantity",
+        color: "hsl(var(--secondary))"
+    }
   };
 
+  const summaryRef = useRef<HTMLDivElement>(null);
+  const handlePrint = useReactToPrint({
+      content: () => summaryRef.current
+  });
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
-        <h1 className="text-2xl font-bold font-headline">Daily Sales Report</h1>
-        <p className="text-muted-foreground">{new Date().toLocaleDateString('en-US', { dateStyle: 'full' })}</p>
-      </div>
+    <>
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+          <h1 className="text-2xl font-bold font-headline">Sales Report</h1>
+          <div className="flex gap-2 items-center">
+            <DateRangePicker dateRange={dateRange} onDateChange={setDateRange} />
+            <Button onClick={handlePrint} variant="outline">
+                <Printer className="mr-2 h-4 w-4" />
+                Print Daily Summary
+            </Button>
+          </div>
+        </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Total Sales</CardTitle>
-            <CardDescription>Total revenue for today</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{formatCurrency(reportData.totalSales)}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Transactions</CardTitle>
-            <CardDescription>Total sales transactions today</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{reportData.transactionCount}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Total Tax</CardTitle>
-            <CardDescription>Total tax collected today</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{formatCurrency(reportData.totalTax)}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Total Discounts</CardTitle>
-            <CardDescription>Total discounts applied today</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold">{formatCurrency(reportData.totalDiscounts)}</p>
-          </CardContent>
-        </Card>
-      </div>
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Total Sales</CardTitle>
+              <CardDescription>Total revenue for selected period</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-bold">{formatCurrency(reportData.totalSales)}</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Transactions</CardTitle>
+              <CardDescription>Total sales transactions</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-bold">{reportData.transactionCount}</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Total Tax</CardTitle>
+              <CardDescription>Total tax collected</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-bold">{formatCurrency(reportData.totalTax)}</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Total Discounts</CardTitle>
+              <CardDescription>Total discounts applied</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-bold">{formatCurrency(reportData.totalDiscounts)}</p>
+            </CardContent>
+          </Card>
+        </div>
 
-      <div className="grid gap-6 lg:grid-cols-5">
-        <Card className="lg:col-span-3">
-          <CardHeader>
-            <CardTitle>Top Selling Items</CardTitle>
-            <CardDescription>Today's sales by item revenue</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ChartContainer config={chartConfig} className="min-h-[300px] w-full">
-              <BarChart accessibilityLayer data={salesByItem.slice(0, 5)} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-                <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                <XAxis dataKey="name" tickLine={false} tickMargin={10} axisLine={false} />
-                <YAxis tickLine={false} axisLine={false} tickFormatter={(value) => formatCurrency(value as number)} />
-                <ChartTooltip
-                  cursor={false}
-                  content={<ChartTooltipContent indicator="dot" />}
-                />
-                <Legend />
-                <Bar dataKey="revenue" fill="var(--color-revenue)" radius={4} />
-              </BarChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
-        <Card className="lg:col-span-2">
-          <CardHeader>
+        <div className="grid gap-6 lg:grid-cols-2">
+            <Card>
+            <CardHeader>
+                <CardTitle>Low Stock Products</CardTitle>
+                <CardDescription>Products at or below their reorder threshold.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <ChartContainer config={chartConfig} className="min-h-[300px] w-full">
+                <BarChart accessibilityLayer data={lowStockProducts} layout="vertical" margin={{ top: 5, right: 20, left: 40, bottom: 5 }}>
+                    <CartesianGrid horizontal={false} strokeDasharray="3 3" />
+                    <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tickMargin={10} className="text-xs" width={100}/>
+                    <XAxis dataKey="quantity" type="number" hide />
+                    <ChartTooltip
+                        cursor={false}
+                        content={<ChartTooltipContent indicator="dot" />}
+                    />
+                    <Bar dataKey="quantity" fill="var(--color-quantity)" radius={4}>
+                         {lowStockProducts.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.quantity < entry.lowStockThreshold / 2 ? "hsl(var(--destructive))" : "hsl(var(--primary))"} />
+                        ))}
+                    </Bar>
+                </BarChart>
+                </ChartContainer>
+            </CardContent>
+            </Card>
+             <Card>
+              <CardHeader>
+                <CardTitle>Top Selling Items</CardTitle>
+                <CardDescription>Sales by item revenue for the selected period.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ChartContainer config={chartConfig} className="min-h-[300px] w-full">
+                  <BarChart accessibilityLayer data={salesByItem.slice(0, 5)} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+                    <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                    <XAxis dataKey="name" tickLine={false} tickMargin={10} axisLine={false} />
+                    <YAxis tickLine={false} axisLine={false} tickFormatter={(value) => formatCurrency(value as number)} />
+                    <ChartTooltip
+                      cursor={false}
+                      content={<ChartTooltipContent indicator="dot" />}
+                    />
+                    <Legend />
+                    <Bar dataKey="revenue" fill="var(--color-revenue)" radius={4} />
+                  </BarChart>
+                </ChartContainer>
+              </CardContent>
+            </Card>
+        </div>
+        
+        <Card>
+            <CardHeader>
             <CardTitle>All Transactions</CardTitle>
-            <CardDescription>A list of all sales transactions for today</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-auto max-h-[300px]">
-             <Table>
+            <CardDescription>A list of all sales transactions for the selected period.</CardDescription>
+            </CardHeader>
+            <CardContent>
+            <div className="overflow-auto max-h-[400px]">
+                <Table>
                 <TableHeader>
-                  <TableRow>
+                    <TableRow>
                     <TableHead>Sale ID</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Cashier</TableHead>
                     <TableHead>Items</TableHead>
                     <TableHead className="text-right">Total</TableHead>
-                  </TableRow>
+                    </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {dailySales.map((sale) => (
+                    {filteredSales.map((sale) => (
                     <TableRow key={sale.id}>
-                      <TableCell className="font-medium">{sale.id}</TableCell>
-                      <TableCell className="text-xs">{sale.items.map(i => i.productName).join(', ')}</TableCell>
-                      <TableCell className="text-right">{formatCurrency(sale.total)}</TableCell>
+                        <TableCell className="font-medium">{sale.id}</TableCell>
+                        <TableCell>{new Date(sale.date).toLocaleString()}</TableCell>
+                        <TableCell>{sale.cashierName}</TableCell>
+                        <TableCell className="text-xs">{sale.items.map(i => i.productName).join(', ')}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(sale.total)}</TableCell>
                     </TableRow>
-                  ))}
-                   {dailySales.length === 0 && (
-                      <TableRow>
-                        <TableCell colSpan={3} className="h-24 text-center">
-                          No sales today.
+                    ))}
+                    {filteredSales.length === 0 && (
+                        <TableRow>
+                        <TableCell colSpan={5} className="h-24 text-center">
+                            No sales in this period.
                         </TableCell>
-                      </TableRow>
+                        </TableRow>
                     )}
                 </TableBody>
-            </Table>
+                </Table>
             </div>
-          </CardContent>
+            </CardContent>
         </Card>
       </div>
-    </div>
+      <div className="hidden">
+        <DailySummary ref={summaryRef} data={reportData} range={dateRange} />
+      </div>
+    </>
   );
 }

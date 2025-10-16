@@ -45,7 +45,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 
 const userSchema = z.object({
-  email: z.string().email(),
+  username: z.string().min(3, 'Username must be at least 3 characters.'),
   password: z.string().min(6, 'Password must be at least 6 characters.'),
   role: z.enum(['Admin', 'Cashier']),
 });
@@ -54,8 +54,8 @@ type UserFormValues = z.infer<typeof userSchema>;
 
 // Mock user data since Firestore is not being used for this page at the moment
 const mockUsers = [
-    { id: '1', email: 'mosesmwai100@gmail.com', role: 'Admin' },
-    { id: '2', email: 'cashier@example.com', role: 'Cashier' },
+    { id: '1', username: 'admin', role: 'Admin' },
+    { id: '2', username: 'cashier1', role: 'Cashier' },
 ];
 
 
@@ -69,7 +69,7 @@ export default function UserManagement() {
   const form = useForm<UserFormValues>({
     resolver: zodResolver(userSchema),
     defaultValues: {
-      email: '',
+      username: '',
       password: '',
       role: 'Cashier',
     },
@@ -81,13 +81,13 @@ export default function UserManagement() {
     setTimeout(() => {
         const newUser = {
             id: String(users.length + 1),
-            email: values.email,
+            username: values.username,
             role: values.role as 'Admin' | 'Cashier',
         };
         setUsers(prev => [...prev, newUser]);
         toast({
             title: 'User Created (Mock)',
-            description: `User ${values.email} has been added to the local list.`,
+            description: `User ${values.username} has been added to the local list.`,
         });
         setIsSubmitting(false);
         setIsDialogOpen(false);
@@ -95,14 +95,14 @@ export default function UserManagement() {
     }, 1000);
   };
 
-  const handleDeleteUser = async (userId: string, email: string) => {
-    if (!confirm(`Are you sure you want to delete user ${email}?`)) return;
+  const handleDeleteUser = async (userId: string, username: string) => {
+    if (!confirm(`Are you sure you want to delete user ${username}?`)) return;
     
     // This is a mock implementation.
     setUsers(prev => prev.filter(u => u.id !== userId));
     toast({
         title: "User Deleted (Mock)",
-        description: `User ${email} has been removed from the local list.`,
+        description: `User ${username} has been removed from the local list.`,
     });
   };
 
@@ -128,12 +128,12 @@ export default function UserManagement() {
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
                 <FormField
                   control={form.control}
-                  name="email"
+                  name="username"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Email</FormLabel>
+                      <FormLabel>Username</FormLabel>
                       <FormControl>
-                        <Input type="email" placeholder="user@example.com" autoComplete="email" {...field} />
+                        <Input id="username" name="username" placeholder="e.g. john_doe" autoComplete="username" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -146,7 +146,7 @@ export default function UserManagement() {
                     <FormItem>
                       <FormLabel>Password</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="••••••••" autoComplete="new-password" {...field} />
+                        <Input id="password" name="password" type="password" placeholder="••••••••" autoComplete="new-password" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -160,7 +160,7 @@ export default function UserManagement() {
                       <FormLabel>Role</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
-                          <SelectTrigger>
+                          <SelectTrigger id="role" name="role">
                             <SelectValue placeholder="Select a role" />
                           </SelectTrigger>
                         </FormControl>
@@ -190,7 +190,7 @@ export default function UserManagement() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Email</TableHead>
+                <TableHead>Username</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -205,7 +205,7 @@ export default function UserManagement() {
               ) : users && users.length > 0 ? (
                 users.map((user) => (
                   <TableRow key={user.id}>
-                    <TableCell>{user.email}</TableCell>
+                    <TableCell>{user.username}</TableCell>
                     <TableCell>
                       <Badge variant={user.role === 'Admin' ? 'default' : 'secondary'}>
                         {user.role === 'Admin' ? <Shield className="mr-1 h-3 w-3"/> : <User className="mr-1 h-3 w-3" />}
@@ -213,7 +213,7 @@ export default function UserManagement() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="icon" onClick={() => handleDeleteUser(user.id, user.email)}>
+                      <Button variant="ghost" size="icon" onClick={() => handleDeleteUser(user.id, user.username)}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
                     </TableCell>
