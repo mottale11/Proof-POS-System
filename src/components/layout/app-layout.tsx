@@ -163,7 +163,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   
   if (!user) {
     // This case is primarily handled by the useEffect, but this is a fallback UI.
-    // No router calls should happen here.
     return (
       <div className="flex h-screen w-full items-center justify-center">
         <Loader2 className="h-10 w-10 animate-spin" />
