@@ -50,11 +50,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
     // 2. If no user is logged in, redirect to login page
     if (!user) {
+      setIsRoleLoading(false);
       if (pathname !== '/login') {
         router.replace('/login');
-      } else {
-        // Already on login page, no further action needed
-        setIsRoleLoading(false);
       }
       return;
     }
@@ -77,8 +75,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           } else if (role === 'Cashier' && (onLoginPage || onRootPage)) {
             router.replace('/cashier');
           } else if (!role && !onLoginPage) {
-             // User exists in auth but not in firestore (e.g., during creation)
-             // or has no role. Send to login.
              router.replace('/login');
           }
 
@@ -102,7 +98,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
     fetchUserRole();
 
-  }, [user, isUserLoading, pathname, router, firestore]);
+  }, [user, isUserLoading, firestore]);
 
   const handleLogout = async () => {
     await auth.signOut();
