@@ -2,8 +2,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -43,7 +41,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { getFunctions, httpsCallable } from 'firebase/functions';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -55,14 +52,19 @@ const userSchema = z.object({
 
 type UserFormValues = z.infer<typeof userSchema>;
 
+// Mock user data since Firestore is not being used for this page at the moment
+const mockUsers = [
+    { id: '1', email: 'mosesmwai100@gmail.com', role: 'Admin' },
+    { id: '2', email: 'cashier@example.com', role: 'Cashier' },
+];
+
+
 export default function UserManagement() {
-  const firestore = useFirestore();
-  const usersColRef = useMemoFirebase(() => collection(firestore, 'users'), [firestore]);
-  const { data: users, isLoading } = useCollection<{email: string; role: string}>(usersColRef);
+  const [users, setUsers] = useState(mockUsers);
+  const [isLoading, setIsLoading] = useState(false); // Kept for future use
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
-  const functions = getFunctions();
 
   const form = useForm<UserFormValues>({
     resolver: zodResolver(userSchema),
@@ -75,47 +77,33 @@ export default function UserManagement() {
 
   const onSubmit = async (values: UserFormValues) => {
     setIsSubmitting(true);
-    try {
-      // NOTE: This requires a Cloud Function named 'createUser' to be deployed.
-      const createUser = httpsCallable(functions, 'createUser');
-      await createUser(values);
-      toast({
-        title: 'User Created',
-        description: `User ${values.email} has been created successfully.`,
-      });
-      setIsDialogOpen(false);
-      form.reset();
-    } catch (error: any) {
-      console.error(error);
-      toast({
-        variant: 'destructive',
-        title: 'Error Creating User',
-        description: error.message || 'An unexpected error occurred. Make sure the "createUser" Cloud Function is deployed.',
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+    // This is a mock implementation. In a real app, you'd call a backend function.
+    setTimeout(() => {
+        const newUser = {
+            id: String(users.length + 1),
+            email: values.email,
+            role: values.role as 'Admin' | 'Cashier',
+        };
+        setUsers(prev => [...prev, newUser]);
+        toast({
+            title: 'User Created (Mock)',
+            description: `User ${values.email} has been added to the local list.`,
+        });
+        setIsSubmitting(false);
+        setIsDialogOpen(false);
+        form.reset();
+    }, 1000);
   };
 
   const handleDeleteUser = async (userId: string, email: string) => {
     if (!confirm(`Are you sure you want to delete user ${email}?`)) return;
     
-    try {
-        // NOTE: This requires a Cloud Function named 'deleteUser' to be deployed.
-        const deleteUser = httpsCallable(functions, 'deleteUser');
-        await deleteUser({ uid: userId });
-        toast({
-            title: "User Deleted",
-            description: `User ${email} has been deleted.`,
-        });
-    } catch (error: any) {
-        console.error(error);
-        toast({
-            variant: "destructive",
-            title: "Error Deleting User",
-            description: error.message || 'Could not delete user. Make sure the "deleteUser" Cloud Function is deployed.',
-        });
-    }
+    // This is a mock implementation.
+    setUsers(prev => prev.filter(u => u.id !== userId));
+    toast({
+        title: "User Deleted (Mock)",
+        description: `User ${email} has been removed from the local list.`,
+    });
   };
 
 
@@ -133,7 +121,7 @@ export default function UserManagement() {
             <DialogHeader>
               <DialogTitle>Add New User</DialogTitle>
               <DialogDescription>
-                Create a new Admin or Cashier account.
+                Create a new Admin or Cashier account. This is a mock implementation.
               </DialogDescription>
             </DialogHeader>
             <Form {...form}>
