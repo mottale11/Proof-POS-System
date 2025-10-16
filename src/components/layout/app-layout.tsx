@@ -43,61 +43,68 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const firestore = useFirestore();
 
   useEffect(() => {
-    // 1. Wait for Firebase Auth to initialize
+    // 1. Wait for Firebase Auth to initialize and determine user
     if (isUserLoading) {
       return;
     }
 
-    // 2. If no user is logged in, redirect to the login page
+    // 2. If no user is logged in, redirect to login page (unless already there)
     if (!user) {
       if (pathname !== '/login') {
         router.replace('/login');
       } else {
-        // If we are already on the login page, we can stop loading.
+        // If we're already on the login page, there's nothing else to load.
         setIsRoleLoading(false);
       }
       return;
     }
 
     // 3. If a user is logged in, fetch their role from Firestore
-    const fetchRoleAndRedirect = async () => {
-      const userDocRef = doc(firestore, "users", user.uid);
+    const fetchUserRole = async () => {
       try {
+        const userDocRef = doc(firestore, "users", user.uid);
         const docSnap = await getDoc(userDocRef);
         if (docSnap.exists()) {
           const role = docSnap.data()?.role;
           setUserRole(role);
-
-          // 4. Redirect based on role
-          if (pathname === '/' || pathname === '/login') {
-            if (role === 'Admin') {
-              router.replace('/admin');
-            } else if (role === 'Cashier') {
-              router.replace('/cashier');
-            } else {
-              // Fallback for unrecognized role
-              router.replace('/login');
-            }
-          }
         } else {
-          // If the user doc doesn't exist, they can't have a role.
-          // This can happen briefly on first login. Redirect to login to be safe.
-          if (pathname !== '/login') {
-             router.replace('/login');
-          }
+          // If the user document doesn't exist, they have no role.
+          setUserRole(null);
         }
       } catch (error) {
         console.error("Error fetching user role:", error);
-        router.replace('/login');
+        setUserRole(null);
       } finally {
         setIsRoleLoading(false);
       }
     };
 
-    fetchRoleAndRedirect();
+    fetchUserRole();
 
   }, [user, isUserLoading, pathname, router, firestore]);
 
+  useEffect(() => {
+    // This separate effect handles redirection AFTER the role has been determined.
+    if (isUserLoading || isRoleLoading) {
+      return; // Don't redirect until we know the role
+    }
+
+    if (user && userRole) {
+      // If user is on a generic page, redirect to their dashboard
+      if (pathname === '/' || pathname === '/login') {
+        if (userRole === 'Admin') {
+          router.replace('/admin');
+        } else if (userRole === 'Cashier') {
+          router.replace('/cashier');
+        }
+      }
+    } else if (user && !userRole && pathname !== '/login') {
+        // Logged in but no role (e.g. still being created), stay on login page
+        // Or handle as an error state, for now we redirect to login to be safe
+        router.replace('/login');
+    }
+
+  }, [userRole, isRoleLoading, isUserLoading, user, pathname, router]);
 
   const handleLogout = async () => {
     await auth.signOut();
@@ -133,22 +140,22 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   if (isUserLoading || isRoleLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
-        <Loader2 className="h-10 w-10 animate-spin" />
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
         <p className="ml-4">Authenticating...</p>
       </div>
     );
   }
   
-  // Fallback check, primarily handled by useEffect
-  if (!user) {
+  // If we finished loading but there's no user or role, something is wrong.
+  // The useEffect hooks should have already redirected, but this is a fallback.
+  if (!user || !userRole) {
       return (
-      <div className="flex h-screen w-full items-center justify-center">
-        <Loader2 className="h-10 w-10 animate-spin" />
-        <p className="ml-4">Redirecting to login...</p>
-      </div>
+        <div className="flex h-screen w-full items-center justify-center">
+            <Loader2 className="h-10 w-10 animate-spin text-primary" />
+            <p className="ml-4">Redirecting...</p>
+        </div>
     );
   }
-
 
   return (
     <SidebarProvider>

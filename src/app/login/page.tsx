@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -63,16 +64,13 @@ export default function LoginPage() {
   const onSubmit = async (values: LoginFormValues) => {
     setIsLoading(true);
     try {
-        // First, try to sign in
         await signInWithEmailAndPassword(auth, values.email, values.password);
         router.push('/');
     } catch (error) {
       if (error instanceof FirebaseError && (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential')) {
-        // If user doesn't exist, create them with the selected role
         try {
           const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
           const user = userCredential.user;
-          // IMPORTANT: Create a document in Firestore to store the user's role
           await setDoc(doc(firestore, "users", user.uid), {
             email: user.email,
             role: values.role,
@@ -91,7 +89,6 @@ export default function LoginPage() {
           });
         }
       } else {
-        // Handle other errors
         console.error("Login Error:", error);
         let description = 'An unexpected error occurred.';
         if (error instanceof FirebaseError) {
